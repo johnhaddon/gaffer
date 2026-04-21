@@ -106,6 +106,18 @@ void loadReferenceWrapper( Box &box, const std::filesystem::path &fileName )
 	box.loadReference( fileName );
 }
 
+void convertToReferenceWrapper( Box &box, const std::filesystem::path &fileName )
+{
+	IECorePython::ScopedGILRelease gilRelease;
+	box.convertToReference( fileName );
+}
+
+void localiseWrapper( Box &box )
+{
+	IECorePython::ScopedGILRelease gilRelease;
+	box.localise();
+}
+
 struct BoxSlotCaller
 {
 	void operator()( boost::python::object slot, BoxPtr box )
@@ -389,6 +401,8 @@ void GafferModule::bindSubGraph()
 		.staticmethod( "instanceCreatedSignal" )
 		.def( "exportReference", &Box::exportReference )
 		.def( "loadReference", &loadReferenceWrapper )
+		.def( "convertToReference", &convertToReferenceWrapper )
+		.def( "localise", &localiseWrapper )
 		.def( "isReference", &Box::isReference )
 		.def( "referenceFileName", &Box::referenceFileName, return_value_policy<copy_const_reference>() )
 		.def( "referenceChangedSignal", &Box::referenceChangedSignal, return_internal_reference<1>() )

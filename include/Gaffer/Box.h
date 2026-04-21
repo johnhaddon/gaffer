@@ -86,6 +86,12 @@ class GAFFER_API Box : public SubGraph
 		void exportReference( const std::filesystem::path &fileName ) const;
 		/// Loads a previously exported `.grf` file, replacing the internal node graph.
 		void loadReference( const std::filesystem::path &fileName );
+		/// Exports to `fileName`, and converts the Box to reference it.
+		void convertToReference( const std::filesystem::path &fileName );
+		/// Localises the Box's contents so that they may be edited by the
+		/// user. The contents will be saved in the local `.gfr` file unless
+		/// converted back to a reference.
+		void localise();
 
 		/// Returns true if this node is referencing a `.grf` file, and false if
 		/// the child nodes are local.

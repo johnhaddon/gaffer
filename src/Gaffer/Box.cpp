@@ -840,6 +840,51 @@ void Box::loadReferenceInternal( const std::filesystem::path &fileName )
 
 }
 
+void Box::convertToReference( const std::filesystem::path &fileName )
+{
+	if( isReference() )
+	{
+		throw IECore::Exception( "Already a reference" );
+	}
+
+	exportReference( fileName );
+	Action::enact(
+		this,
+		[this, fileName] {
+			if( !m_referenceState )
+			{
+				m_referenceState = std::make_unique<ReferenceState>( this );
+			}
+			m_referenceState->fileName = fileName;
+			referenceChangedSignal()( this );
+		},
+		[this, fileName] {
+			m_referenceState->fileName.clear();
+			referenceChangedSignal()( this );
+		}
+	);
+}
+
+void Box::localise()
+{
+	if( !isReference() )
+	{
+		throw IECore::Exception( "Not a reference" );
+	}
+
+	Action::enact(
+		this,
+		[this] {
+			m_referenceState->fileName.clear();
+			referenceChangedSignal()( this );
+		},
+		[this, fileName = referenceFileName()] {
+			m_referenceState->fileName = fileName;
+			referenceChangedSignal()( this );
+		}
+	);
+}
+
 bool Box::isReference() const
 {
 	return m_referenceState && !m_referenceState->fileName.empty();
