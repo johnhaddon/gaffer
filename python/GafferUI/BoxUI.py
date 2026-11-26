@@ -192,7 +192,8 @@ def __nonDefaultPlugs( box ) :
 
 	return [
 		p for p in Gaffer.Plug.Range( box )
-		if not p.getName().startswith( "__" )
+		## TODO : CAN WE EXPOSE AND USE ISREFERENCEABLE INSTEAD?
+		if not p.getName().startswith( "__" ) and p.getName() != "user"
 		and __nonDefaultWalk( p )
 	]
 
