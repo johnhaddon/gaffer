@@ -49,14 +49,13 @@ import GafferUI
 
 class MetadataWidget( GafferUI.Widget ) :
 
-	def __init__( self, topLevelWidget, key, target = None, defaultValue = None, omitDefaultValue = None, **kw ) :
+	def __init__( self, topLevelWidget, key, target = None, defaultValue = None, **kw ) :
 
 		GafferUI.Widget.__init__( self, topLevelWidget, **kw )
 
 		self.__key = key
 		self.__target = None
 		self.__defaultValue = defaultValue
-		self.__omitDefaultValue = omitDefaultValue
 
 		self.setTarget( target )
 
@@ -115,7 +114,12 @@ class MetadataWidget( GafferUI.Widget ) :
 		if self.__target is None :
 			return
 
-		if self.__omitDefaultValue and value == self.__defaultValue :
+		fallbackValue = Gaffer.Metadata.value(
+			self.__target, self.__key,
+			Gaffer.Metadata.RegistrationTypes.All & ~Gaffer.Metadata.RegistrationTypes.Instance
+		)
+
+		if value == fallbackValue :
 			self._deregisterValue()
 		else :
 			with Gaffer.UndoScope( self.__target.ancestor( Gaffer.ScriptNode ), mergeGroup = mergeGroup ) :
