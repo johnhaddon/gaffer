@@ -69,16 +69,21 @@ Gaffer.Metadata.registerNode(
 	"layout:customWidget:addButton:widgetType", "GafferUI.PlugCreationWidget",
 	"layout:customWidget:addButton:section", "Settings",
 	"layout:customWidget:addButton:index", -2,
+	"layout:customWidget:addButton:visibilityActivator", lambda node : not node.isReference(),
 
 	# Add + buttons for creating new plugs in the GraphEditor
 	"noduleLayout:customGadget:addButtonTop:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonTop:section", "top",
+	"noduleLayout:customGadget:addButtonTop:visible", lambda node : not node.isReference(),
 	"noduleLayout:customGadget:addButtonBottom:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonBottom:section", "bottom",
+	"noduleLayout:customGadget:addButtonBottom:visible", lambda node : not node.isReference(),
 	"noduleLayout:customGadget:addButtonLeft:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonLeft:section", "left",
+	"noduleLayout:customGadget:addButtonLeft:visible", lambda node : not node.isReference(),
 	"noduleLayout:customGadget:addButtonRight:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonRight:section", "right",
+	"noduleLayout:customGadget:addButtonRight:visible", lambda node : not node.isReference(),
 
 	plugs = {
 
