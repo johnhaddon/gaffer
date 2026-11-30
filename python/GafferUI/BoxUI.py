@@ -65,6 +65,10 @@ Gaffer.Metadata.registerNode(
 	## \todo Deprecate and remove in favour of `ui:childNodesAreViewable`.
 	"graphEditor:childrenViewable", True,
 
+	# Header to display the reference filename.
+	"layout:customWidget:referenceFileName:widgetType", "GafferUI.BoxUI._ReferenceFileNameWidget",
+	"layout:customWidget:referenceFileName:visibilityActivator", lambda node : node.isReference(),
+
 	# Add a + button for creating new plugs in the Settings tab.
 	"layout:customWidget:addButton:widgetType", "GafferUI.PlugCreationWidget",
 	"layout:customWidget:addButton:section", "Settings",
@@ -229,7 +233,7 @@ def __formatPlugs( box, plugs ) :
 
 	return result
 
-def __waitForReferenceFileName( menu, node, **dialogueKeywords ) :
+def _waitForReferenceFileName( menu, node, **dialogueKeywords ) :
 
 	bookmarks = GafferUI.Bookmarks.acquire( node, category="reference" )
 
@@ -275,7 +279,7 @@ def __exportReference( menu, node ) :
 	if not __confirmExportWithNonDefaultValues( node ) :
 		return
 
-	path = __waitForReferenceFileName( menu, node, title="Export reference", confirmLabel="Export" )
+	path = _waitForReferenceFileName( menu, node, title="Export reference", confirmLabel="Export" )
 	if not path :
 		return
 
@@ -286,7 +290,7 @@ def __exportReference( menu, node ) :
 
 def __loadReference( menu, node ) :
 
-	path = __waitForReferenceFileName( menu, node, title="Import reference", confirmLabel="Import", valid=True )
+	path = _waitForReferenceFileName( menu, node, title="Import reference", confirmLabel="Import", valid=True )
 	if not path :
 		return
 
@@ -303,7 +307,7 @@ def __convertToReference( menu, node ) :
 	if not __confirmExportWithNonDefaultValues( node ) :
 		return
 
-	path = __waitForReferenceFileName( menu, node, title="Convert to reference", confirmLabel="Convert" )
+	path = _waitForReferenceFileName( menu, node, title="Convert to reference", confirmLabel="Convert" )
 	if not path :
 		return
 
@@ -319,6 +323,59 @@ def __upgradeToUseBoxIO( node ) :
 
 	with Gaffer.UndoScope( node.scriptNode() ) :
 		Gaffer.BoxIO.insert( node )
+
+##########################################################################
+# Custom widget for the filename
+##########################################################################
+
+class _ReferenceFileNameWidget( GafferUI.Widget ) :
+
+	def __init__( self, node, **kw ) :
+
+		row = GafferUI.ListContainer( GafferUI.ListContainer.Orientation.Horizontal, spacing = 4 )
+
+		GafferUI.Widget.__init__( self, row, **kw )
+
+		self.__node = node
+
+		with row :
+
+			label = GafferUI.Label( "File", horizontalAlignment = GafferUI.Label.HorizontalAlignment.Right )
+			label._qtWidget().setFixedWidth( GafferUI.PlugWidget.labelWidth() )
+
+			self.__textWidget = GafferUI.TextWidget( node.referenceFileName().as_posix() if node.referenceFileName() is not None else "", editable = False )
+
+			loadButton = GafferUI.Button( image = "pathChooser.png", hasFrame=False )
+			loadButton.setToolTip( "Load" )
+			loadButton.clickedSignal().connect( Gaffer.WeakMethod( self.__loadClicked ) )
+
+			self.__reloadButton = GafferUI.Button( image = "refresh.png", hasFrame=False )
+			self.__reloadButton.setToolTip( "Reload" )
+			self.__reloadButton.clickedSignal().connect( Gaffer.WeakMethod( self.__reloadClicked ) )
+
+		node.referenceChangedSignal().connect( Gaffer.WeakMethod( self.__referenceChanged ) )
+
+	def __loadClicked( self, button ) :
+
+		filePath = _waitForReferenceFileName( self.__node.referenceFileName(), parentWindow = self.ancestor( GafferUI.Window ) )
+		if filePath is None :
+			return
+
+		self.__load( filePath )
+
+	def __reloadClicked( self, button ) :
+
+		self.__load( self.__node.referenceFileName() )
+
+	def __referenceChanged( self, node ) :
+
+		self.__textWidget.setText( node.referenceFileName().as_posix() if node.referenceFileName() is not None else "" )
+
+	def __load( self, fileName ) :
+
+		with GafferUI.ErrorDialogue.ErrorHandler( title = "Errors Occurred During Loading", closeLabel = "OK", parentWindow = self.ancestor( GafferUI.Window ) ) :
+			with Gaffer.UndoScope( self.__node.scriptNode() ) :
+				self.__node.loadReference( fileName )
 
 # Shared menu code
 ##########################################################################
