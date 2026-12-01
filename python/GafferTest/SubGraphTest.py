@@ -1939,6 +1939,8 @@ class SubGraphTest( GafferTest.TestCase ) :
 		script2.execute( script.serialise() )
 		assertColumnsMatch( script2["reference"]["rows"], script["box"]["rows"].defaultRow() )
 
+	## \todo Logically this belongs in `SubGraphUITest`, but while certain non-UI components
+	# are dependent on `childNodesAreReadOnly`, we keep it here.
 	def testChildNodesAreReadOnlyMetadata( self ) :
 
 		s = Gaffer.ScriptNode()
