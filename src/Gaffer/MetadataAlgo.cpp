@@ -160,6 +160,35 @@ bool ancestorChildNodesAreReadOnly( const Gaffer::GraphComponent *graphComponent
 	return false;
 }
 
+bool isReferenced( const Gaffer::Node *node )
+{
+	if( !node )
+	{
+		return false;
+	}
+
+	// This caters to a proprietary node at Image Engine,
+	// which uses `childNodesAreReadOnly` not merely as UI
+	// metadata, but also as the signifier that the node
+	// is referencing. This dates from a time where SubGraph
+	// had no facility for transitioning between referenced
+	// and local states.
+	/// \todo Remove once the Image Engine node is using
+	/// the standard SubGraph facilities.
+	if( ancestorChildNodesAreReadOnly( node ) )
+	{
+		return true;
+	}
+
+	// This is the true test of referencing.
+	if( auto subGraph = node->ancestor<Gaffer::SubGraph>() )
+	{
+		return subGraph->isReference();
+	}
+
+	return false;
+}
+
 constexpr std::string_view g_incorrectMetadataWarning( "Ignoring \"{}\" metadata for target \"{}\" as it has incorrect type \"{}\" (expected {})" );
 
 template<typename T>
@@ -436,7 +465,7 @@ void setNumericBookmark( ScriptNode *scriptNode, int bookmark, Node *node )
 	/// to `ancestorChildNodesAreReadOnly()` to support an internal Image Engine node.
 	/// It should be changed back to test `ancestor<SubGraph>()->isReference()` once
 	/// the Image Engine node is updated to use SubGraph as a base class.
-	if( scriptNode->isExecuting() && node && ancestorChildNodesAreReadOnly( node ) )
+	if( scriptNode->isExecuting() && isReferenced( node ) )
 	{
 		return;
 	}
