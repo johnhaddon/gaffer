@@ -789,6 +789,8 @@ void SubGraph::loadReferenceInternal( const std::filesystem::path &fileName )
 	// the case where ScriptNode::load( continueOnError = true ) will ignore the
 	// exception that we throw.
 
+	m_referenceState->fileName = fileName;
+
 	bool errors = false;
 	const char *s = getenv( "GAFFER_REFERENCE_PATHS" );
 	IECore::SearchPath sp( s ? s : "" );
@@ -797,19 +799,12 @@ void SubGraph::loadReferenceInternal( const std::filesystem::path &fileName )
 	if( !path.empty() )
 	{
 		PlugEdits::LoadingScope loadingScope( m_referenceState->plugEdits );
-		// We register our child nodes as read-only _before_ loading, to facilitate
-		// a special case in `MetadataAlgo::setNumericBookmark()`. Coverage for this
-		// is in `MetadataAlgoTest.testNumericBookmarksInReferences`.
-		Metadata::registerValue( this, g_childNodesAreReadOnlyName, new BoolData( true ), /* persistent = */ false );
 		errors = script->executeFile( path.string(), this, /* continueOnError = */ true );
 		// Alas we have to register again _after_ loading for `SubGraphTest.testChildNodesAreReadOnlyMetadata`
 		// to pass. That test appears to model a problem with an internal Image Engine node - ideally the issue
 		// would be fixed there and we'd remove this. See #4320.
+		/// TODO : THIS SHOULD BE A REMOVAL, NOT A SETTING.
 		Metadata::registerValue( this, g_childNodesAreReadOnlyName, new BoolData( true ), /* persistent = */ false );
-	}
-	else
-	{
-		Metadata::deregisterValue( this, g_childNodesAreReadOnlyName );
 	}
 
 	// Transfer connections, values and metadata from the old plugs onto the corresponding new ones.
@@ -846,7 +841,6 @@ void SubGraph::loadReferenceInternal( const std::filesystem::path &fileName )
 
 	// Finish up.
 
-	m_referenceState->fileName = fileName;
 	referenceChangedSignal()( this );
 
 	if( errors )
