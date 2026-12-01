@@ -65,6 +65,10 @@ class GAFFER_API SubGraph : public DependencyNode
 
 		GAFFER_NODE_DECLARE_TYPE( Gaffer::SubGraph, SubGraphTypeId, DependencyNode );
 
+		/// Signal emitted when a SubGraph is created.
+		using SubGraphSignal = Gaffer::Signals::Signal<void ( SubGraph * )>;
+		static SubGraphSignal &instanceCreatedSignal();
+
 		/// Referencing
 		/// -----------
 		///
@@ -98,10 +102,9 @@ class GAFFER_API SubGraph : public DependencyNode
 		/// empty path.
 		const std::filesystem::path &referenceFileName() const;
 
-		using ReferenceChangedSignal = Signals::Signal<void ( SubGraph * )>;
 		/// Emitted when `referenceFileName()` changes, or when a reference
 		/// is reloaded.
-		ReferenceChangedSignal &referenceChangedSignal();
+		SubGraphSignal &referenceChangedSignal();
 
 		/// Reference Edits
 		/// ===============
@@ -137,7 +140,7 @@ class GAFFER_API SubGraph : public DependencyNode
 		void loadReferenceInternal( const std::filesystem::path &fileName );
 		bool isReferenceable( const GraphComponent *descendant ) const;
 
-		ReferenceChangedSignal m_referenceChangedSignal;
+		SubGraphSignal m_referenceChangedSignal;
 
 		class PlugEdits;
 		struct ReferenceState;
@@ -147,5 +150,22 @@ class GAFFER_API SubGraph : public DependencyNode
 };
 
 IE_CORE_DECLAREPTR( SubGraph )
+
+/// Overload for the standard `intrusive_ptr_add_ref` defined in RefCounted.h.
+/// This allows us to emit `instanceCreatedSignal()` once the object is fully
+/// constructed and it is safe for slots (especially Python slots) to add
+/// additional references.
+///
+/// > Caution : This won't be called if you assign a new SubGraph to
+/// > RefCountedPtr rather than SubGraphPtr. Don't do that!
+inline void intrusive_ptr_add_ref( SubGraph *subGraph )
+{
+	const bool firstRef = subGraph->refCount() == 0;
+	subGraph->addRef();
+	if( firstRef )
+	{
+		SubGraph::instanceCreatedSignal()( subGraph );
+	}
+}
 
 } // namespace Gaffer

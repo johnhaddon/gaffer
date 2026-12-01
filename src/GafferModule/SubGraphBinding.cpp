@@ -126,7 +126,7 @@ void loadReferenceWrapper( SubGraph &subGraph, const std::filesystem::path &file
 	subGraph.loadReference( fileName );
 }
 
-struct ReferenceChangedSlotCaller
+struct SubGraphSlotCaller
 {
 	void operator()( boost::python::object slot, SubGraphPtr subGraph )
 	{
@@ -351,6 +351,8 @@ void GafferModule::bindSubGraph()
 {
 	using SubGraphWrapper = DependencyNodeWrapper<SubGraph>;
 	DependencyNodeClass<SubGraph, SubGraphWrapper>()
+		.def( "instanceCreatedSignal", &SubGraph::instanceCreatedSignal, return_value_policy<reference_existing_object>() )
+		.staticmethod( "instanceCreatedSignal" )
 		.def( "exportReference", &SubGraph::exportReference )
 		.def( "loadReference", &loadReferenceWrapper )
 		.def( "convertToReference", &SubGraph::convertToReference )
@@ -362,7 +364,7 @@ void GafferModule::bindSubGraph()
 		.def( "isChildEdit", &SubGraph::isChildEdit )
 	;
 
-	SignalClass<SubGraph::ReferenceChangedSignal, DefaultSignalCaller<SubGraph::ReferenceChangedSignal>, ReferenceChangedSlotCaller >( "ReferenceChangedSignal" );
+	SignalClass<SubGraph::SubGraphSignal, DefaultSignalCaller<SubGraph::SubGraphSignal>, SubGraphSlotCaller >( "SubGraphSignal" );
 
 	Serialisation::registerSerialiser( SubGraph::staticTypeId(), new SubGraphSerialiser );
 
