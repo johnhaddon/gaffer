@@ -378,8 +378,8 @@ void BoxIO::parentChanging( Gaffer::GraphComponent *newParent )
 	// rather than parentChanged() because we need a current parent
 	// in order for the operations below to be undoable.
 
-	Box *box = parent<Box>();
-	if( box && !MetadataAlgo::getChildNodesAreReadOnly( box ) )
+	auto *subGraph = parent<SubGraph>();
+	if( subGraph && !(subGraph->isReference() || MetadataAlgo::getChildNodesAreReadOnly( subGraph ) ) )
 	{
 		m_promotedPlugNameChangedConnection.disconnect();
 		m_promotedPlugParentChangedConnection.disconnect();
