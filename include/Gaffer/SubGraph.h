@@ -65,6 +65,10 @@ class GAFFER_API SubGraph : public DependencyNode
 
 		GAFFER_NODE_DECLARE_TYPE( Gaffer::SubGraph, SubGraphTypeId, DependencyNode );
 
+		/// Signal emitted when a SubGraph is created.
+		using SubGraphSignal = Gaffer::Signals::Signal<void ( SubGraph * )>;
+		static SubGraphSignal &instanceCreatedSignal();
+
 		/// Referencing
 		/// -----------
 		///
@@ -88,10 +92,9 @@ class GAFFER_API SubGraph : public DependencyNode
 		/// empty path.
 		const std::filesystem::path &referenceFileName() const;
 
-		using ReferenceChangedSignal = Signals::Signal<void ( SubGraph * )>;
 		/// Emitted when `referenceFileName()` changes, or when a reference
 		/// is reloaded.
-		ReferenceChangedSignal &referenceChangedSignal();
+		SubGraphSignal &referenceChangedSignal();
 
 		/// Returns true if `exportReference()` will include the `descendant` in
 		/// the serialised `.grf` file, and false if it will instead be
@@ -127,11 +130,17 @@ class GAFFER_API SubGraph : public DependencyNode
 		Plug *correspondingInput( const Plug *output ) override;
 		const Plug *correspondingInput( const Plug *output ) const override;
 
+	protected :
+
+		void constructionFinished() override;
+
 	private :
+
+		friend struct IECorePython::RefCountedAccessor;
 
 		void loadReferenceInternal( const std::filesystem::path &fileName );
 
-		ReferenceChangedSignal m_referenceChangedSignal;
+		SubGraphSignal m_referenceChangedSignal;
 
 		class PlugEdits;
 		struct ReferenceState;
