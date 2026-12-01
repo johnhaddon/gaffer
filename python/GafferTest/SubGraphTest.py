@@ -2146,7 +2146,8 @@ class SubGraphTest( GafferTest.TestCase ) :
 			self.assertFalse( script["box"].isReference() )
 			self.assertEqual( script["box"].referenceFileName(), None )
 			self.__assertGraphsMatch( script, scriptCopy )
-			self.assertEqual( Gaffer.Metadata.value( script["box"], "childNodesAreReadOnly" ), None )
+			self.assertEqual( Gaffer.Metadata.value( script["box"], "childNodesAreReadOnly" ), False )
+			self.assertIsNone( Gaffer.Metadata.value( script["box"], "childNodesAreReadOnly", Gaffer.Metadata.RegistrationTypes.Instance ) )
 
 			# Nodes and plugs should have been reused rather than recreated.
 
@@ -2167,6 +2168,7 @@ class SubGraphTest( GafferTest.TestCase ) :
 			self.assertEqual( script["box"].referenceFileName(), fileName )
 			self.__assertGraphsMatch( script, scriptCopy )
 			self.assertEqual( Gaffer.Metadata.value( script["box"], "childNodesAreReadOnly" ), True )
+			self.assertIsNone( Gaffer.Metadata.value( script["box"], "childNodesAreReadOnly", Gaffer.Metadata.RegistrationTypes.Instance ) )
 
 			# Nodes and plugs should have been reused rather than recreated.
 
@@ -2226,6 +2228,7 @@ class SubGraphTest( GafferTest.TestCase ) :
 			self.assertEqual( script["reference2"].referenceFileName(), fileName )
 			self.__assertGraphsMatch( script["reference1"], script["reference2"] )
 			self.assertEqual( Gaffer.Metadata.value( script["reference2"], "childNodesAreReadOnly" ), True )
+			self.assertIsNone( Gaffer.Metadata.value( script["reference2"], "childNodesAreReadOnly", Gaffer.Metadata.RegistrationTypes.Instance ) )
 
 			# Nodes and plugs should have been reused rather than recreated.
 
@@ -2246,7 +2249,8 @@ class SubGraphTest( GafferTest.TestCase ) :
 			self.assertFalse( script["reference2"].isReference() )
 			self.assertEqual( script["reference2"].referenceFileName(), None )
 			self.__assertGraphsMatch( script["reference1"], script["reference2"] )
-			self.assertEqual( Gaffer.Metadata.value( script["reference2"], "childNodesAreReadOnly" ), None )
+			self.assertEqual( Gaffer.Metadata.value( script["reference2"], "childNodesAreReadOnly" ), False )
+			self.assertIsNone( Gaffer.Metadata.value( script["reference2"], "childNodesAreReadOnly", Gaffer.Metadata.RegistrationTypes.Instance ) )
 
 			# Nodes and plugs should have been reused rather than recreated.
 

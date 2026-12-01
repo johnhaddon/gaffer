@@ -591,7 +591,6 @@ void SubGraph::convertToReference( const std::filesystem::path &fileName )
 				m_referenceState = std::make_unique<ReferenceState>( this );
 			}
 			m_referenceState->fileName = fileName;
-			Metadata::registerValue( this, g_childNodesAreReadOnlyName, new BoolData( true ) );
 			referenceChangedSignal()( this );
 		},
 		[this, fileName] {
@@ -612,7 +611,6 @@ void SubGraph::localise()
 		this,
 		[this] {
 			m_referenceState->fileName.clear();
-			Metadata::deregisterValue( this, g_childNodesAreReadOnlyName );
 			referenceChangedSignal()( this );
 		},
 		[this, fileName = referenceFileName()] {
