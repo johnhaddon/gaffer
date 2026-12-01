@@ -798,11 +798,11 @@ void SubGraph::loadReferenceInternal( const std::filesystem::path &fileName )
 	{
 		PlugEdits::LoadingScope loadingScope( m_referenceState->plugEdits );
 		errors = script->executeFile( path.string(), this, /* continueOnError = */ true );
-		// Alas we have to register again _after_ loading for `SubGraphTest.testChildNodesAreReadOnlyMetadata`
-		// to pass. That test appears to model a problem with an internal Image Engine node - ideally the issue
+		// Deregister `childNodesAreReadOnly` metadata, in case it had been baked into the file.
+		// This is required by `SubGraphTest.testChildNodesAreReadOnlyMetadata`, which appears
+		// to model a problem with an internal Image Engine node - ideally the issue
 		// would be fixed there and we'd remove this. See #4320.
-		/// TODO : THIS SHOULD BE A REMOVAL, NOT A SETTING.
-		Metadata::registerValue( this, g_childNodesAreReadOnlyName, new BoolData( true ), /* persistent = */ false );
+		Metadata::deregisterValue( this, g_childNodesAreReadOnlyName );
 	}
 
 	// Transfer connections, values and metadata from the old plugs onto the corresponding new ones.
