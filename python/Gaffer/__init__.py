@@ -61,6 +61,9 @@ from . import MCP
 from . import NodeAlgo
 from . import ExtensionAlgo
 
+## \todo Conceptually this is just UI metadata, and belongs in BoxUI.
+Metadata.registerValue( SubGraph, "childNodesAreReadOnly", lambda node : node.isReference() )
+
 def rootPath() :
 
 	return pathlib.Path( os.path.expandvars( "$GAFFER_ROOT" ) )
