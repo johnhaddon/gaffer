@@ -433,7 +433,7 @@ void bookmarks( const Node *node, std::vector<NodePtr> &bookmarks )
 void setNumericBookmark( ScriptNode *scriptNode, int bookmark, Node *node )
 {
 	/// \todo This used to test `node->ancestor<Reference>()` but was changed
-	/// to ` ancestorChildNodesAreReadOnly()` to support an internal Image Engine node.
+	/// to `ancestorChildNodesAreReadOnly()` to support an internal Image Engine node.
 	/// It should be changed back to test `ancestor<SubGraph>()->isReference()` once
 	/// the Image Engine node is updated to use SubGraph as a base class.
 	if( scriptNode->isExecuting() && node && ancestorChildNodesAreReadOnly( node ) )
