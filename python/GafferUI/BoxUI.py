@@ -43,6 +43,9 @@ import IECore
 import Gaffer
 import GafferUI
 
+# Metadata
+# ========
+
 Gaffer.Metadata.registerNode(
 
 	Gaffer.Box,
@@ -97,6 +100,28 @@ Gaffer.Metadata.registerNode(
 	}
 
 )
+
+# Some of our metadata registrations use lambdas that depend on
+# `SubGraph.isReference()`. Arrange to emit `Metadata.nodeValueChangedSignal()`
+# for them as necessary.
+
+def __referenceChanged( subGraph ) :
+
+	for metadata in [
+		"icon",
+		"layout:customWidget:addButton:visibilityActivator",
+		"noduleLayout:customGadget:addButtonTop:visible",
+		"noduleLayout:customGadget:addButtonBottom:visible",
+		"noduleLayout:customGadget:addButtonLeft:visible",
+		"noduleLayout:customGadget:addButtonRight:visible",
+	] :
+		Gaffer.Metadata.nodeValueChangedSignal( subGraph )( subGraph, metadata, Gaffer.Metadata.ValueChangedReason.StaticRegistration )
+
+def __instanceCreated( subGraph ) :
+
+	subGraph.referenceChangedSignal().connect( __referenceChanged )
+
+Gaffer.SubGraph.instanceCreatedSignal().connect( __instanceCreated )
 
 ##########################################################################
 # Public functions

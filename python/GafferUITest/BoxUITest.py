@@ -203,9 +203,6 @@ class BoxUITest( GafferUITest.TestCase ) :
 		script["box"] = Gaffer.Box()
 		self.assertEqual( Gaffer.Metadata.value( script["box"], "icon" ), "boxNode.png" )
 
-		gadget1 = GafferUI.NodeGadget.create( script["box"] )
-		gadget2 = GafferUI.NodeGadget.create( script["box"] )
-
 		cs = GafferTest.CapturingSlot( Gaffer.Metadata.nodeValueChangedSignal( script["box"] ) )
 
 		script["box"].loadReference( Gaffer.rootPath() / "python" / "GafferTest" / "references" / "empty.grf" )
@@ -216,10 +213,3 @@ class BoxUITest( GafferUITest.TestCase ) :
 		script["box"].localise()
 		self.assertEqual( len( [ x for x in cs if x[1] == "icon" ] ), 1 )
 		self.assertEqual( Gaffer.Metadata.value( script["box"], "icon" ), "boxNode.png" )
-
-		del gadget1
-		del gadget2
-		del cs[:]
-		script["box"].loadReference( Gaffer.rootPath() / "python" / "GafferTest" / "references" / "empty.grf" )
-		self.assertEqual( len( [ x for x in cs if x[1] == "icon" ] ), 0 )
-		self.assertEqual( Gaffer.Metadata.value( script["box"], "icon" ), "referenceNode.png" )
