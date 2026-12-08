@@ -765,3 +765,20 @@ class BoxTest( GafferTest.TestCase ) :
 		# far too costly and the answer can be determined on the C++ side anyway.
 		node = CastChecker()
 		self.assertFalse( Gaffer.PlugAlgo.dependsOnCompute( node["out"] ) )
+
+	class LegacySubclass( Gaffer.Box ) :
+
+		def __init__( self, name = "LegacySubclass" ) :
+
+			Gaffer.Box.__init__( self, name )
+
+			self["nonDynamicPlug"] = Gaffer.IntPlug()
+
+	def testLegacySubclass( self ) :
+
+		script = Gaffer.ScriptNode()
+		script["box"] = self.LegacySubclass()
+
+		script2 = Gaffer.ScriptNode()
+		script2.execute( script.serialise() )
+		self.assertEqual( script2["box"].keys(), script["box"].keys() )
