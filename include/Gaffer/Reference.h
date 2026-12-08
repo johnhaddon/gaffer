@@ -36,7 +36,7 @@
 
 #pragma once
 
-#include "Gaffer/SubGraph.h"
+#include "Gaffer/Box.h"
 
 #include <filesystem>
 
@@ -52,10 +52,10 @@ IE_CORE_FORWARDDECLARE( StringPlug )
 /// > will be removed in future.
 ///
 /// > Caution : Avoid the non-reference-specific methods
-/// > of the SubGraph base class. Compatibility with Gaffer
+/// > of the Box base class. Compatibility with Gaffer
 /// > 1.7 is only guaranteed when used in referencing mode.
 /// \deprecated Use Box instead.
-class GAFFER_API Reference : public SubGraph
+class GAFFER_API Reference : public Box
 {
 
 	public :
@@ -63,14 +63,14 @@ class GAFFER_API Reference : public SubGraph
 		explicit Reference( const std::string &name=defaultName<Reference>() );
 		~Reference() override;
 
-		GAFFER_NODE_DECLARE_TYPE( Gaffer::Reference, ReferenceTypeId, SubGraph );
+		GAFFER_NODE_DECLARE_TYPE( Gaffer::Reference, ReferenceTypeId, Box );
 
-		/// \deprecated Use `SubGraph::loadReference()` instead.
+		/// \deprecated Use `Box::loadReference()` instead.
 		void load( const std::filesystem::path &fileName );
-		/// \deprecated Use `SubGraph::referenceFileName()` instead.
+		/// \deprecated Use `Box::referenceFileName()` instead.
 		const std::filesystem::path &fileName() const;
 
-		/// \deprecated Use `SubGraph::referenceChangedSignal()` instead.
+		/// \deprecated Use `Box::referenceChangedSignal()` instead.
 		using ReferenceLoadedSignal = Signals::Signal<void ( Reference * )>;
 		ReferenceLoadedSignal &referenceLoadedSignal();
 

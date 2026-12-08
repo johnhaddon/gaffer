@@ -75,20 +75,6 @@ class SubGraphTest( GafferTest.TestCase ) :
 			"If you're retrieving this, the subclassing has worked."
 		)
 
-	def testInstanceCreatedSignal( self ) :
-
-		cs = GafferTest.CapturingSlot( Gaffer.SubGraph.instanceCreatedSignal() )
-
-		box = Gaffer.Box()
-		subGraph = Gaffer.SubGraph()
-		reference = Gaffer.Reference()
-		subClass = self.MySubGraph()
-
-		self.assertEqual(
-			[ x[0] for x in cs ],
-			[ box, subGraph, reference, subClass ]
-		)
-
 	def testCorrespondingInputWithBoxIO( self ) :
 
 		b = Gaffer.Box()

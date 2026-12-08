@@ -37,13 +37,13 @@
 
 #include "boost/python.hpp"
 
+#include "Gaffer/Box.h"
 #include "Gaffer/BoxIn.h"
 #include "Gaffer/BoxOut.h"
 #include "Gaffer/Context.h"
 #include "Gaffer/Dot.h"
 #include "Gaffer/Node.h"
 #include "Gaffer/Plug.h"
-#include "Gaffer/SubGraph.h"
 #include "Gaffer/Switch.h"
 
 #include "GafferBindings/PlugBinding.h"
@@ -147,9 +147,9 @@ bool shouldSerialiseInput( const Plug *plug, const Serialisation &serialisation 
 			return false;
 		}
 	}
-	else if( auto subGraph = runTimeCast<const SubGraph>( plug->node() ) )
+	else if( auto box = runTimeCast<const Box>( plug->node() ) )
 	{
-		if( subGraph->isReference() && subGraph->isAncestorOf( plug->getInput()->node() ) )
+		if( box->isReference() && box->isAncestorOf( plug->getInput()->node() ) )
 		{
 			// Don't serialise connection from a plug on an internal node
 			// onto an external plug of the reference. These will have been
@@ -214,11 +214,11 @@ bool PlugSerialiser::childNeedsConstruction( const Gaffer::GraphComponent *child
 {
 	// cast is safe because of constraints maintained by Plug::acceptsChild().
 	const Plug *childPlug = static_cast<const Plug *>( child );
-	if( auto subGraph = runTimeCast<const SubGraph>( childPlug->node() ) )
+	if( auto box = runTimeCast<const Box>( childPlug->node() ) )
 	{
-		if( subGraph->isReference() && subGraph->isReferenceable( childPlug ) )
+		if( box->isReference() && box->isReferenceable( childPlug ) )
 		{
-			return subGraph->isChildEdit( childPlug );
+			return box->isChildEdit( childPlug );
 		}
 	}
 	return childPlug->getFlags( Plug::Dynamic | Plug::Serialisable );

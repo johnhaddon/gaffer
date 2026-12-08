@@ -45,7 +45,7 @@ using namespace Gaffer;
 GAFFER_NODE_DEFINE_TYPE( Reference );
 
 Reference::Reference( const std::string &name )
-	:	SubGraph( name )
+	:	Box( name )
 {
 	referenceChangedSignal().connect( boost::bind( &Reference::referenceChanged, this ) );
 }
@@ -56,12 +56,12 @@ Reference::~Reference()
 
 void Reference::load( const std::filesystem::path &fileName )
 {
-	SubGraph::loadReference( fileName );
+	Box::loadReference( fileName );
 }
 
 const std::filesystem::path &Reference::fileName() const
 {
-	return SubGraph::referenceFileName();
+	return Box::referenceFileName();
 }
 
 Reference::ReferenceLoadedSignal &Reference::referenceLoadedSignal()

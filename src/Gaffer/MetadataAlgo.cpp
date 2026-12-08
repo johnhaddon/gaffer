@@ -36,6 +36,7 @@
 
 #include "Gaffer/MetadataAlgo.h"
 
+#include "Gaffer/Box.h"
 #include "Gaffer/BoxPlug.h"
 #include "Gaffer/CompoundNumericPlug.h"
 #include "Gaffer/GraphComponent.h"
@@ -45,7 +46,6 @@
 #include "Gaffer/PlugAlgo.h"
 #include "Gaffer/ScriptNode.h"
 #include "Gaffer/Spreadsheet.h"
-#include "Gaffer/SubGraph.h"
 
 #include "IECore/SimpleTypedData.h"
 
@@ -178,9 +178,9 @@ bool isReferenced( const Gaffer::Node *node )
 	}
 
 	// This is the true test of referencing.
-	if( auto subGraph = node->ancestor<Gaffer::SubGraph>() )
+	if( auto box = node->ancestor<Gaffer::Box>() )
 	{
-		return subGraph->isReference();
+		return box->isReference();
 	}
 
 	return false;

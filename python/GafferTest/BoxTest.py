@@ -747,6 +747,17 @@ class BoxTest( GafferTest.TestCase ) :
 
 		assertPassThrough( s2 )
 
+	def testInstanceCreatedSignal( self ) :
+
+		cs = GafferTest.CapturingSlot( Gaffer.Box.instanceCreatedSignal() )
+
+		box = Gaffer.Box()
+		reference = Gaffer.Reference()
+
+		self.assertEqual(
+			[ x[0] for x in cs ], [ box, reference ]
+		)
+
 	def testComputeNodeCastDoesntRequirePython( self ) :
 
 		class CastChecker( Gaffer.Box ) :

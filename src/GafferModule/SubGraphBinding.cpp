@@ -53,21 +53,21 @@ using namespace IECorePython;
 using namespace Gaffer;
 using namespace GafferBindings;
 
-// SubGraph
-// ========
+// Box
+// ===
 
 namespace
 {
 
-class SubGraphSerialiser : public NodeSerialiser
+class BoxSerialiser : public NodeSerialiser
 {
 
 	bool childNeedsSerialisation( const Gaffer::GraphComponent *child, const Serialisation &serialisation ) const override
 	{
 		if( child->isInstanceOf( Node::staticTypeId() ) )
 		{
-			const SubGraph *subGraph = static_cast<const SubGraph *>( child->parent() );
-			if( !subGraph->isReference() )
+			const Box *box = static_cast<const Box *>( child->parent() );
+			if( !box->isReference() )
 			{
 				return true;
 			}
@@ -77,19 +77,19 @@ class SubGraphSerialiser : public NodeSerialiser
 
 	bool childNeedsConstruction( const Gaffer::GraphComponent *child, const Serialisation &serialisation ) const override
 	{
-		const SubGraph *subGraph = static_cast<const SubGraph *>( child->parent() );
+		const Box *box = static_cast<const Box *>( child->parent() );
 		if( child->isInstanceOf( Node::staticTypeId() ) )
 		{
-			if( !subGraph->isReference() )
+			if( !box->isReference() )
 			{
 				return true;
 			}
 		}
 		else if( auto plug = IECore::runTimeCast<const Plug>( child ) )
 		{
-			if( subGraph->isReferenceable( plug ) )
+			if( box->isReferenceable( plug ) )
 			{
-				return !subGraph->isReference();
+				return !box->isReference();
 			}
 		}
 		return NodeSerialiser::childNeedsConstruction( child, serialisation );
@@ -97,15 +97,15 @@ class SubGraphSerialiser : public NodeSerialiser
 
 	std::string postConstructor( const Gaffer::GraphComponent *graphComponent, const std::string &identifier, Serialisation &serialisation ) const override
 	{
-		const SubGraph *subGraph = static_cast<const SubGraph *>( graphComponent );
+		const Box *box = static_cast<const Box *>( graphComponent );
 
-		const std::filesystem::path &fileName = subGraph->referenceFileName();
+		const std::filesystem::path &fileName = box->referenceFileName();
 		if( fileName.empty() )
 		{
 			return "";
 		};
 
-		if( IECore::runTimeCast<const Reference>( subGraph ) )
+		if( IECore::runTimeCast<const Reference>( box ) )
 		{
 			// Serialise using deprecated method so we can load again in Gaffer 1.7
 			// if needed.
@@ -120,19 +120,19 @@ class SubGraphSerialiser : public NodeSerialiser
 
 };
 
-void loadReferenceWrapper( SubGraph &subGraph, const std::filesystem::path &fileName )
+void loadReferenceWrapper( Box &box, const std::filesystem::path &fileName )
 {
 	IECorePython::ScopedGILRelease gilRelease;
-	subGraph.loadReference( fileName );
+	box.loadReference( fileName );
 }
 
-struct SubGraphSlotCaller
+struct BoxSlotCaller
 {
-	void operator()( boost::python::object slot, SubGraphPtr subGraph )
+	void operator()( boost::python::object slot, BoxPtr box )
 	{
 		try
 		{
-			slot( subGraph );
+			slot( box );
 		}
 		catch( const error_already_set & )
 		{
@@ -350,21 +350,7 @@ void load( Reference &r, const std::filesystem::path &f )
 void GafferModule::bindSubGraph()
 {
 	using SubGraphWrapper = DependencyNodeWrapper<SubGraph>;
-	DependencyNodeClass<SubGraph, SubGraphWrapper>()
-		.def( "instanceCreatedSignal", &SubGraph::instanceCreatedSignal, return_value_policy<reference_existing_object>() )
-		.staticmethod( "instanceCreatedSignal" )
-		.def( "exportReference", &SubGraph::exportReference )
-		.def( "loadReference", &loadReferenceWrapper )
-		.def( "isReference", &SubGraph::isReference )
-		.def( "referenceFileName", &SubGraph::referenceFileName, return_value_policy<copy_const_reference>() )
-		.def( "referenceChangedSignal", &SubGraph::referenceChangedSignal, return_internal_reference<1>() )
-		.def( "hasMetadataEdit", &SubGraph::hasMetadataEdit )
-		.def( "isChildEdit", &SubGraph::isChildEdit )
-	;
-
-	SignalClass<SubGraph::SubGraphSignal, DefaultSignalCaller<SubGraph::SubGraphSignal>, SubGraphSlotCaller >( "SubGraphSignal" );
-
-	Serialisation::registerSerialiser( SubGraph::staticTypeId(), new SubGraphSerialiser );
+	DependencyNodeClass<SubGraph, SubGraphWrapper>();
 
 	using BoxWrapper = DependencyNodeWrapper<Box>;
 
@@ -372,7 +358,20 @@ void GafferModule::bindSubGraph()
 		.def( "exportForReference", &Box::exportForReference )
 		.def( "create", &createWrapper )
 		.staticmethod( "create" )
+		.def( "instanceCreatedSignal", &Box::instanceCreatedSignal, return_value_policy<reference_existing_object>() )
+		.staticmethod( "instanceCreatedSignal" )
+		.def( "exportReference", &Box::exportReference )
+		.def( "loadReference", &loadReferenceWrapper )
+		.def( "isReference", &Box::isReference )
+		.def( "referenceFileName", &Box::referenceFileName, return_value_policy<copy_const_reference>() )
+		.def( "referenceChangedSignal", &Box::referenceChangedSignal, return_internal_reference<1>() )
+		.def( "hasMetadataEdit", &Box::hasMetadataEdit )
+		.def( "isChildEdit", &Box::isChildEdit )
 	;
+
+	SignalClass<Box::BoxSignal, DefaultSignalCaller<Box::BoxSignal>, BoxSlotCaller >( "BoxSignal" );
+
+	Serialisation::registerSerialiser( Box::staticTypeId(), new BoxSerialiser );
 
 	NodeClass<BoxIO>( nullptr, no_init )
 		.def( "setup", &setup<BoxIO>, ( arg( "plug" ) = object() ) )
