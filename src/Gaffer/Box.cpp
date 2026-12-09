@@ -42,6 +42,7 @@
 #include "Gaffer/NumericPlug.h"
 #include "Gaffer/PlugAlgo.h"
 #include "Gaffer/RampPlug.h"
+#include "Gaffer/Reference.h"
 #include "Gaffer/ScriptNode.h"
 #include "Gaffer/StandardSet.h"
 
@@ -757,6 +758,16 @@ bool Box::isReferenceable( const GraphComponent *descendant ) const
 	}
 	else if( auto plug = runTimeCast<const Plug>( descendant ) )
 	{
+		const auto tId = typeId();
+		if( tId != Box::staticTypeId() && tId != Reference::staticTypeId() )
+		{
+			// Backwards compatibility for old subclasses, which used
+			// the Dynamic flag to identify referenceable plugs.
+			/// \todo Remove, and require that subclasses override
+			/// `isReferenceable()` instead.
+			return plug->getFlags( Plug::Dynamic );
+		}
+
 		// There are two classes of plug that we don't want to include
 		// in exported references :
 		//

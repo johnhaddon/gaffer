@@ -785,6 +785,8 @@ class BoxTest( GafferTest.TestCase ) :
 
 			self["nonDynamicPlug"] = Gaffer.IntPlug()
 
+	IECore.registerRunTimeTyped( LegacySubclass )
+
 	def testLegacySubclass( self ) :
 
 		script = Gaffer.ScriptNode()
