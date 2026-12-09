@@ -107,10 +107,10 @@ Gaffer.Metadata.registerNode(
 )
 
 # Some of our metadata registrations use lambdas that depend on
-# `SubGraph.isReference()`. Arrange to emit `Metadata.nodeValueChangedSignal()`
+# `Box.isReference()`. Arrange to emit `Metadata.nodeValueChangedSignal()`
 # for them as necessary.
 
-def __referenceChanged( subGraph ) :
+def __referenceChanged( box ) :
 
 	for metadata in [
 		"icon",
@@ -121,13 +121,13 @@ def __referenceChanged( subGraph ) :
 		"noduleLayout:customGadget:addButtonLeft:visible",
 		"noduleLayout:customGadget:addButtonRight:visible",
 	] :
-		Gaffer.Metadata.nodeValueChangedSignal( subGraph )( subGraph, metadata, Gaffer.Metadata.ValueChangedReason.StaticRegistration )
+		Gaffer.Metadata.nodeValueChangedSignal( box )( box, metadata, Gaffer.Metadata.ValueChangedReason.StaticRegistration )
 
-def __instanceCreated( subGraph ) :
+def __instanceCreated( box ) :
 
-	subGraph.referenceChangedSignal().connect( __referenceChanged )
+	box.referenceChangedSignal().connect( __referenceChanged )
 
-Gaffer.SubGraph.instanceCreatedSignal().connect( __instanceCreated )
+Gaffer.Box.instanceCreatedSignal().connect( __instanceCreated )
 
 ##########################################################################
 # Public functions
