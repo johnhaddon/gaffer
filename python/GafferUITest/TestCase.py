@@ -38,10 +38,10 @@ import os
 import sys
 import functools
 import inspect
+import time
 import weakref
 
-from Qt import QtCore
-from Qt import QtCompat
+from PySide6 import QtCore
 
 import IECore
 
@@ -71,8 +71,8 @@ class TestCase( GafferTest.TestCase ) :
 				message
 			)
 
-		QtCompat.qInstallMessageHandler( messageHandler )
-		self.addCleanup( functools.partial( QtCompat.qInstallMessageHandler, None ) )
+		QtCore.qInstallMessageHandler( messageHandler )
+		self.addCleanup( functools.partial( QtCore.qInstallMessageHandler, None ) )
 
 		# The Mesa stack in our Docker build container doesn't currently support
 		# floating point textures. Prevent warning from causing test failures.
@@ -168,37 +168,52 @@ class TestCase( GafferTest.TestCase ) :
 			if not inspect.isclass( cls ) or not issubclass( cls, Gaffer.Node ) :
 				continue
 
-			script = Gaffer.ScriptNode()
+			with self.subTest( node = cls.staticTypeName() ) :
 
-			try :
-				script["node"] = cls()
-			except :
-				continue
+				script = Gaffer.ScriptNode()
 
-			with GafferUI.Window() as window :
-				nodeUI = GafferUI.NodeUI.create( script["node"] )
-			window.setVisible( True )
-			self.waitForIdle( 10000 )
+				try :
+					script["node"] = cls()
+				except :
+					continue
 
-			weakNodeUI = weakref.ref( nodeUI )
-			weakScript = weakref.ref( script )
+				with GafferUI.Window() as window :
+					nodeUI = GafferUI.NodeUI.create( script["node"] )
+				window.setVisible( True )
+				self.waitForIdle( 10000 )
 
-			nodeGadget = GafferUI.NodeGadget.create( script["node"] )
-			if nodeGadget :
-				weakNodeGadget = weakref.ref( nodeGadget )
-				del nodeGadget
-				self.assertIsNone( weakNodeGadget() )
+				weakNodeUI = weakref.ref( nodeUI )
+				weakScript = weakref.ref( script )
 
-			del window, nodeUI
-			self.assertIsNone( weakNodeUI() )
+				nodeGadget = GafferUI.NodeGadget.create( script["node"] )
+				if nodeGadget :
+					weakNodeGadget = weakref.ref( nodeGadget )
+					del nodeGadget
+					self.assertIsNone( weakNodeGadget() )
 
-			del script
-			self.assertIsNone( weakScript() )
+				del window, nodeUI
+				self.assertIsNone( weakNodeUI() )
+
+				del script
+				self.assertIsNone( weakScript() )
 
 	def assertCanLoadGUIConfigs( self ) :
 
 		app = Gaffer.Application()
 		app._executeStartupFiles( "gui" )
+
+	def assertEventually( self, fn, timeout = 10.0, interval = 0.1 ) :
+
+		GafferTest.TestCase.assertEventually( self, fn, timeout, interval, self.__runEventLoop )
+
+	def __runEventLoop( self, duration ) :
+
+		end = time.time() + duration
+		while time.time() < end :
+			# Repeatedly calling `waitForIdle( 1 )` on Windows accumulates
+			# wake-up messages until Qt's message queue exceeds its quota.
+			# Waiting for additional idle events avoids this.
+			self.waitForIdle( 10 )
 
 	@staticmethod
 	def __widgetInstances() :

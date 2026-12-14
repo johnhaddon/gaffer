@@ -228,6 +228,7 @@ from . import PointInstancerUI
 from . import VisibilityQueryUI
 from . import PrimitiveVariableTypeUI
 from . import PointInstancerQueryUI
+from . import PromotePointInstancesUI
 from . import PrimitiveVariablePaintUI
 from . import PaintToolUI
 

@@ -36,6 +36,7 @@
 
 #include "Gaffer/MetadataAlgo.h"
 
+#include "Gaffer/Box.h"
 #include "Gaffer/BoxPlug.h"
 #include "Gaffer/CompoundNumericPlug.h"
 #include "Gaffer/GraphComponent.h"
@@ -43,7 +44,6 @@
 #include "Gaffer/Node.h"
 #include "Gaffer/Plug.h"
 #include "Gaffer/PlugAlgo.h"
-#include "Gaffer/Reference.h"
 #include "Gaffer/ScriptNode.h"
 #include "Gaffer/Spreadsheet.h"
 
@@ -160,7 +160,33 @@ bool ancestorChildNodesAreReadOnly( const Gaffer::GraphComponent *graphComponent
 	return false;
 }
 
-const std::string g_incorrectMetadataWarning( "Ignoring \"{}\" metadata for target \"{}\" as it has incorrect type \"{}\" (expected {})" );
+bool isReferenced( const Gaffer::Node *node )
+{
+	if( !node )
+	{
+		return false;
+	}
+
+	// This caters to a proprietary node at Image Engine, which uses
+	// `childNodesAreReadOnly` not merely as UI metadata, but also as the
+	// signifier that the node is referencing.
+	/// \todo Remove once the Image Engine node is using vanilla
+	/// referencing facilities.
+	if( ancestorChildNodesAreReadOnly( node ) )
+	{
+		return true;
+	}
+
+	// This is the true test of referencing.
+	if( auto box = node->ancestor<Gaffer::Box>() )
+	{
+		return box->isReference();
+	}
+
+	return false;
+}
+
+constexpr std::string_view g_incorrectMetadataWarning( "Ignoring \"{}\" metadata for target \"{}\" as it has incorrect type \"{}\" (expected {})" );
 
 template<typename T>
 Gaffer::ValuePlugPtr numericValuePlug( const std::string &target, const std::string &name, Gaffer::Plug::Direction direction, unsigned flags, const T *value, const Data *minValue, const Data *maxValue )
@@ -432,7 +458,7 @@ void bookmarks( const Node *node, std::vector<NodePtr> &bookmarks )
 
 void setNumericBookmark( ScriptNode *scriptNode, int bookmark, Node *node )
 {
-	if( scriptNode->isExecuting() && node && ancestorChildNodesAreReadOnly( node ) )
+	if( scriptNode->isExecuting() && isReferenced( node ) )
 	{
 		return;
 	}
@@ -1011,7 +1037,10 @@ GraphComponent *firstViewableAncestor( Gaffer::GraphComponent *graphComponent, I
 		Gaffer::GraphComponent *nodeParent = nullptr;
 		if( auto p = runTimeCast<Gaffer::Plug>( graphComponent ) )
 		{
-			nodeParent = p->node()->ancestor<Gaffer::Node>();
+			if( auto n = p->node() )
+			{
+				nodeParent = n->ancestor<Gaffer::Node>();
+			}
 		}
 		else
 		{

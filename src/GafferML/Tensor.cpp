@@ -143,7 +143,7 @@ void dispatchTensorData( const Ort::Value &value, F &&functor )
 			// > implies that we shouldn't know that, let alone depend on it.
 			[[fallthrough]];
 		default :
-			throw IECore::Exception( fmt::format( "Unsupported element type {}", elementType ) );
+			throw IECore::Exception( fmt::format( "Unsupported element type {}", fmt::underlying( elementType ) ) );
 	}
 }
 
@@ -249,7 +249,7 @@ Tensor::Tensor( Ort::Value &&value )
 
 Tensor::Tensor( const IECore::ConstDataPtr &data, std::vector<int64_t> shape )
 {
-	IECore::dispatch(
+	IECore::DataAlgo::dispatch(
 		data.get(),
 		[&] ( auto typedData ) -> void {
 

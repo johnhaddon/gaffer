@@ -35,42 +35,33 @@
 ##########################################################################
 
 import os
-import imath
 
 import IECore
-import IECoreImage
 
 import GafferUI
 
-from Qt import QtCore
-from Qt import QtGui
-from Qt import QtWidgets
+from PySide6 import QtCore
+from PySide6 import QtGui
+from PySide6 import QtWidgets
 
 ## The Image widget displays an image. This can be specified
 # as either a filename or an IECore.ImagePrimitive.
 class Image( GafferUI.Widget ) :
 
-	def __init__( self, imagePrimitiveOrFileName, **kw ) :
+	def __init__( self, fileName, **kw ) :
 
 		GafferUI.Widget.__init__( self, QtWidgets.QLabel(), **kw )
 
 		# by default the widget would accept both shrinking and growing, but we'd rather it just stubbornly stayed
 		# the same size.
-		self._qtWidget().setSizePolicy( QtWidgets.QSizePolicy( QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed ) )
+		self._qtWidget().setSizePolicy( QtWidgets.QSizePolicy( QtWidgets.QSizePolicy.Policy.Fixed, QtWidgets.QSizePolicy.Policy.Fixed ) )
 
-		self.updateImage( imagePrimitiveOrFileName )
+		self.updateImage( fileName )
 
-	def updateImage( self, imagePrimitiveOrFileName ) :
+	def updateImage( self, fileName ) :
 
-		if isinstance( imagePrimitiveOrFileName, str ) :
-			pixmap = self._qtPixmapFromFile( str( imagePrimitiveOrFileName ) )
-		elif isinstance( imagePrimitiveOrFileName, IECoreImage.ImagePrimitive ) :
-			pixmap = self._qtPixmapFromImagePrimitive( imagePrimitiveOrFileName )
-		else :
-			pixmap = None
-
-		if pixmap is not None :
-			self._qtWidget().setPixmap( pixmap )
+		if fileName is not None :
+			self._qtWidget().setPixmap( self._qtPixmapFromFile( str( fileName ) ) )
 
 		self.__pixmapHighlighted = None
 		self.__pixmapDisabled = None
@@ -85,7 +76,7 @@ class Image( GafferUI.Widget ) :
 		pixmap.fill( QtGui.QColor( 0, 0, 0, 0 ) )
 
 		painter = QtGui.QPainter( pixmap )
-		painter.setRenderHint( QtGui.QPainter.Antialiasing )
+		painter.setRenderHint( QtGui.QPainter.RenderHint.Antialiasing )
 		painter.setPen( GafferUI._StyleSheet.styleColor( "backgroundDarkHighlight" ) )
 		painter.setBrush( QtGui.QColor.fromRgbF( color[0], color[1], color[2] ) )
 		painter.drawRoundedRect( QtCore.QRectF( 0.5, 0.5, 13, 13 ), 2, 2 )
@@ -140,7 +131,7 @@ class Image( GafferUI.Widget ) :
 			effect.setColor( QtGui.QColor( 119, 156, 189, 255 ) )
 			effect.setStrength( 0.85 )
 			pixmapItem.setGraphicsEffect( effect )
-			pixmapItem.setShapeMode( pixmapItem.BoundingRectShape )
+			pixmapItem.setShapeMode( QtWidgets.QGraphicsPixmapItem.ShapeMode.BoundingRectShape )
 
 			graphicsView = QtWidgets.QGraphicsView()
 			graphicsView.setScene( graphicsScene )
@@ -148,7 +139,7 @@ class Image( GafferUI.Widget ) :
 			image = QtGui.QImage(
 				pixmap.width(),
 				pixmap.height(),
-				QtGui.QImage.Format_ARGB32_Premultiplied if pixmap.hasAlpha() else QtGui.QImage.Format_RGB888
+				QtGui.QImage.Format.Format_ARGB32_Premultiplied if pixmap.hasAlpha() else QtGui.QImage.Format.Format_RGB888
 			)
 			image.fill( 0 )
 
@@ -187,12 +178,12 @@ class Image( GafferUI.Widget ) :
 			effect = QtWidgets.QGraphicsOpacityEffect()
 			effect.setOpacity( 0.4 )
 			pixmapItem.setGraphicsEffect( effect )
-			pixmapItem.setShapeMode( pixmapItem.BoundingRectShape )
+			pixmapItem.setShapeMode( QtWidgets.QGraphicsPixmapItem.ShapeMode.BoundingRectShape )
 
 			graphicsView = QtWidgets.QGraphicsView()
 			graphicsView.setScene( graphicsScene )
 
-			image = QtGui.QImage( pixmap.width(), pixmap.height(), QtGui.QImage.Format_ARGB32_Premultiplied )
+			image = QtGui.QImage( pixmap.width(), pixmap.height(), QtGui.QImage.Format.Format_ARGB32_Premultiplied )
 			image.fill( 0 )
 
 			painter = QtGui.QPainter( image )
@@ -220,56 +211,8 @@ class Image( GafferUI.Widget ) :
 	def _qtIcon( self, highlighted = False ) :
 
 		icon = QtGui.QIcon( self._qtPixmapHighlighted() if highlighted else self._qtPixmap() )
-		icon.addPixmap( self._qtPixmapDisabled(), QtGui.QIcon.Disabled )
+		icon.addPixmap( self._qtPixmapDisabled(), QtGui.QIcon.Mode.Disabled )
 		return icon
-
-	## \todo Deprecate and remove - we want to phase out ImagePrimitive.
-	# Although we don't use this function or the `Image( ImagePrimitive )`
-	# constructor in Gaffer itself, we can't do this immediately because some
-	# external code currently depends on it.
-	@staticmethod
-	def _qtPixmapFromImagePrimitive( image ) :
-
-		image = image.copy()
-		IECoreImage.ColorAlgo.transformImage( image, "linear", "sRGB" )
-
-		y = image["Y"] if "Y" in image else None
-		r = image["R"] if "R" in image else None
-		g = image["G"] if "G" in image else None
-		b = image["B"] if "B" in image else None
-
-		if r and g and b :
-			channels = [ r, g, b ]
-		elif y :
-			channels = [ y, y, y ]
-		else :
-			raise ValueError( "Expected RGB or Y channels in image" )
-
-		if "A" in image :
-			channels.reverse()
-			channels.append( image["A"] )
-			format = QtGui.QImage.Format_ARGB32_Premultiplied
-		else :
-			format = QtGui.QImage.Format_RGB888
-
-		interleaved = IECore.DataInterleaveOp()(
-			data = IECore.ObjectVector( channels ),
-			targetType = IECore.UCharVectorData.staticTypeId(),
-		)
-
-		imageSize = image.dataWindow.size() + imath.V2i( 1 )
-
-		s = interleaved.toString()
-		image = QtGui.QImage( s, imageSize.x, imageSize.y, format )
-		# The image is referencing the data we provided directly (s), and
-		# expects us to keep it alive as long as the image/pixmap is
-		# used. Since we don't want to do that, we make a deep copy of
-		# the image so we can dispose of s.
-		image = image.copy()
-
-		pixmap = QtGui.QPixmap( image )
-
-		return pixmap
 
 	__pixmapCache = None
 	@classmethod

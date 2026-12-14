@@ -40,6 +40,7 @@ import threading
 import IECore
 
 import Gaffer
+import GafferTest
 import GafferScene
 import GafferSceneUI
 import GafferSceneTest
@@ -64,6 +65,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		# to be testing on the main thread.
 		self.ignoreMessage( IECore.Msg.Level.Warning, "HistoryPath", "Path evaluated on unexpected thread" )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def test( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -178,6 +180,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		self.assertTrue( c[2].isValid() )
 		self.assertEqual( c[2].property( "name" ), str( c[2][-1] ) )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testPropertyNames( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -210,14 +213,14 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 					"history:value",
 					"history:fallbackValue",
 					"history:operation",
-					"history:source",
-					"history:editWarning",
+					"history:edit",
 					"history:node",
 					"history:context",
 				]
 			)
 		)
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testProperties( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -259,25 +262,23 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		self.assertEqual( c[0].property( "history:value" ), 0.0 )
 		self.assertEqual( c[0].property( "history:fallbackValue" ), None )
 		self.assertEqual( c[0].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-		self.assertEqual( c[0].property( "history:source" ), s["testLight"]["parameters"]["exposure"] )
-		self.assertEqual( c[0].property( "history:editWarning" ), "" )
+		self.assertEqual( c[0].property( "history:edit" ), s["testLight"]["parameters"]["exposure"] )
 
 		self.assertEqual( c[1].property( "name" ), str( c[1][-1] ) )
 		self.assertEqual( c[1].property( "history:node" ), s["tweaks"] )
 		self.assertEqual( c[1].property( "history:value" ), 2.0 )
 		self.assertEqual( c[1].property( "history:fallbackValue" ), None )
 		self.assertEqual( c[1].property( "history:operation" ), Gaffer.TweakPlug.Mode.Add )
-		self.assertEqual( c[1].property( "history:source" ), exposureTweak )
-		self.assertEqual( c[1].property( "history:editWarning" ), "" )
+		self.assertEqual( c[1].property( "history:edit" ), exposureTweak )
 
 		self.assertEqual( c[2].property( "name" ), str( c[2][-1] ) )
 		self.assertEqual( c[2].property( "history:node" ), s["editScope"]["LightEdits"] )
 		self.assertEqual( c[2].property( "history:value" ), 3.0 )
 		self.assertEqual( c[2].property( "history:fallbackValue" ), None )
 		self.assertEqual( c[2].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-		self.assertEqual( c[2].property( "history:source" ), edit )
-		self.assertEqual( c[2].property( "history:editWarning" ), "" )
+		self.assertEqual( c[2].property( "history:edit" ), edit )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testCopy( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -301,6 +302,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		self.assertEqual( leafCopy.property( "history:node" ), s["testLight"] )
 		self.assertEqual( leafCopy.property( "history:value" ), 3.0 )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testInvalidPath( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -317,6 +319,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		historyPath.setFromString( "/missingNode" )
 		self.assertFalse( historyPath.isValid() )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testLoop( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -355,6 +358,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 			self.assertEqual( historyPath.children()[i*2].property( "history:node" ), s["tweaks"] )
 			self.assertEqual( historyPath.children()[i*2].property( "history:value" ), i )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testTwoTweaksWithIdenticalSource( self ) :
 
 		script = Gaffer.ScriptNode()
@@ -395,6 +399,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 			[ script["light"], script["tweaks1"], script["tweaks2"] ]
 		)
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testEmptyHistory( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -411,6 +416,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 
 		self.assertEqual( len( historyPath.children() ), 0 )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testAttributeFallbackValues( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -457,24 +463,21 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		self.assertEqual( c[0].property( "history:value" ), None )
 		self.assertEqual( c[0].property( "history:fallbackValue" ), 512 )
 		self.assertEqual( c[0].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-		self.assertEqual( c[0].property( "history:source" ), s["testLight"]["visualiserAttributes"]["maxTextureResolution"] )
-		self.assertEqual( c[0].property( "history:editWarning" ), "" )
+		self.assertEqual( c[0].property( "history:edit" ), s["testLight"]["visualiserAttributes"]["maxTextureResolution"] )
 
 		self.assertEqual( c[1].property( "name" ), str( c[1][-1] ) )
 		self.assertEqual( c[1].property( "history:node" ), s["group"] )
 		self.assertEqual( c[1].property( "history:value" ), None )
 		self.assertEqual( c[1].property( "history:fallbackValue" ), 512 )
 		self.assertEqual( c[1].property( "history:operation" ), None )
-		self.assertEqual( c[1].property( "history:source" ), None )
-		self.assertEqual( c[1].property( "history:editWarning" ), None )
+		self.assertEqual( c[1].property( "history:edit" ), None )
 
 		self.assertEqual( c[2].property( "name" ), str( c[2][-1] ) )
 		self.assertEqual( c[2].property( "history:node" ), s["openGLAttributes"] )
 		self.assertEqual( c[2].property( "history:value" ), 1536 )
 		self.assertEqual( c[2].property( "history:fallbackValue" ), 1024 )
 		self.assertEqual( c[2].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-		self.assertEqual( c[2].property( "history:source" ), s["openGLAttributes"]["attributes"]["gl:visualiser:maxTextureResolution"] )
-		self.assertEqual( c[2].property( "history:editWarning" ), "Edits to \"gl:visualiser:maxTextureResolution\" may affect other locations in the scene." )
+		self.assertEqual( c[2].property( "history:edit" ), s["openGLAttributes"]["attributes"]["gl:visualiser:maxTextureResolution"] )
 
 		s["openGLAttributes"]["enabled"].setValue( False )
 
@@ -483,27 +486,16 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 			historyPath = inspector.historyPath()
 
 		c = historyPath.children()
-		self.assertEqual( len( c ), 3 )
+		self.assertEqual( len( c ), 2 )
 
 		self.assertEqual( c[0].property( "name" ), str( c[0][-1] ) )
 		self.assertEqual( c[0].property( "history:node" ), s["testLight"] )
 		self.assertEqual( c[0].property( "history:value" ), None )
 		self.assertEqual( c[0].property( "history:fallbackValue" ), 512 )
 		self.assertEqual( c[0].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-		self.assertEqual( c[0].property( "history:source" ), s["testLight"]["visualiserAttributes"]["maxTextureResolution"] )
-		self.assertEqual( c[0].property( "history:editWarning" ), "" )
+		self.assertEqual( c[0].property( "history:edit" ), s["testLight"]["visualiserAttributes"]["maxTextureResolution"] )
 
-		# Disabling the openGLAttributes node results in its `visualiserMaxTextureResolution` plug remaining
-		# in the history but providing no value. We'll be able to see the value set on /group as the fallback
-		# value.
-		self.assertEqual( c[2].property( "name" ), str( c[2][-1] ) )
-		self.assertEqual( c[2].property( "history:node" ), s["openGLAttributes"] )
-		self.assertEqual( c[2].property( "history:value" ), None )
-		self.assertEqual( c[2].property( "history:fallbackValue" ), 1024 )
-		self.assertEqual( c[2].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-		self.assertEqual( c[2].property( "history:source" ), s["openGLAttributes"]["attributes"]["gl:visualiser:maxTextureResolution"] )
-		self.assertEqual( c[2].property( "history:editWarning" ), "Edits to \"gl:visualiser:maxTextureResolution\" may affect other locations in the scene." )
-
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testIsLeafAndIsValid( self ) :
 
 		light = GafferSceneTest.TestLight()
@@ -531,6 +523,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		self.assertFalse( historyPathEdited.isValid() )
 		self.assertFalse( historyPathEdited.isLeaf() )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testNoPropertiesOnNonLeafPaths( self ) :
 
 		light = GafferSceneTest.TestLight()
@@ -554,6 +547,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		historyPathEdited[0] += "foo"
 		self.assertIsNone( historyPathEdited.property( "history:node" ) )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testInspectionIsDeferred( self ) :
 
 		monitor = Gaffer.PerformanceMonitor()
@@ -574,6 +568,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 
 		self.assertGreaterEqual( len( monitor.allStatistics() ), 1 )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testCancellation( self ) :
 
 		light = GafferSceneTest.TestLight()
@@ -597,8 +592,9 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 			historyPath.propertyNames( canceller )
 
 		with self.assertRaises( IECore.Cancelled ) :
-			historyPath.property( "history:source", canceller )
+			historyPath.property( "history:edit", canceller )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testCancellationForEdit( self ) :
 
 		# Make light with expression which loops infinitely unless cancelled.
@@ -648,6 +644,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		backgroundTask.wait()
 		self.assertEqual( backgroundTask.status(), backgroundTask.Status.Cancelled )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testSceneReader( self ) :
 
 		reader = GafferScene.SceneReader()
@@ -663,6 +660,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 			[ reader ]
 		)
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testContextVariables( self ) :
 
 		light = GafferSceneTest.TestLight()
@@ -700,6 +698,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 		self.assertIsInstance( children[1].contextProperty( "history:context" ), Gaffer.Context )
 		self.assertEqual( children[1].contextProperty( "history:context" )["scene:path"], IECore.InternedStringVectorData( [ "group", "light" ] ) )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testHistoryConsolidatesNonViewableInternals( self ) :
 
 		s = Gaffer.ScriptNode()
@@ -761,8 +760,7 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 					self.assertEqual( c[0].property( "history:value" ), 0 )
 					self.assertEqual( c[0].property( "history:fallbackValue" ), None )
 					self.assertEqual( c[0].property( "history:operation" ), Gaffer.TweakPlug.Mode.Create )
-					self.assertEqual( c[0].property( "history:source" ), s["light"]["parameters"]["exposure"] )
-					self.assertEqual( c[0].property( "history:editWarning" ), "" )
+					self.assertEqual( c[0].property( "history:edit" ), s["light"]["parameters"]["exposure"] )
 
 					if childrenViewable :
 
@@ -771,16 +769,14 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 						self.assertEqual( c[1].property( "history:value" ), 2 )
 						self.assertEqual( c[1].property( "history:fallbackValue" ), None )
 						self.assertEqual( c[1].property( "history:operation" ), Gaffer.TweakPlug.Mode.Replace )
-						self.assertEqual( c[1].property( "history:source" ), exposureTweak1 )
-						self.assertEqual( c[1].property( "history:editWarning" ), "" )
+						self.assertEqual( c[1].property( "history:edit" ), exposureTweak1 )
 
 						self.assertEqual( c[2].property( "name" ), str( c[2][-1] ) )
 						self.assertEqual( c[2].property( "history:node" ), s["b"]["tweaks2"] )
 						self.assertEqual( c[2].property( "history:value" ), 3 )
 						self.assertEqual( c[2].property( "history:fallbackValue" ), None )
 						self.assertEqual( c[2].property( "history:operation" ), Gaffer.TweakPlug.Mode.Add )
-						self.assertEqual( c[2].property( "history:source" ), exposureTweak2 )
-						self.assertEqual( c[2].property( "history:editWarning" ), "" )
+						self.assertEqual( c[2].property( "history:edit" ), exposureTweak2 )
 
 					else :
 
@@ -792,9 +788,9 @@ class HistoryPathTest( GafferSceneTest.SceneTestCase ) :
 						self.assertEqual( c[1].property( "history:value" ), 3 )
 						self.assertEqual( c[1].property( "history:fallbackValue" ), None )
 						self.assertEqual( c[1].property( "history:operation" ), Gaffer.TweakPlug.Mode.Add )
-						self.assertEqual( c[1].property( "history:source" ), exposureTweak2 )
-						self.assertEqual( c[1].property( "history:editWarning" ), "" )
+						self.assertEqual( c[1].property( "history:edit" ), exposureTweak2 )
 
+	@GafferTest.TestRunner.CategorisedTestMethod( { "inspector" } )
 	def testNonViewableInternalsWithVaryingContextVariables( self ) :
 
 		s = Gaffer.ScriptNode()

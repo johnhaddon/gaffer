@@ -1,7 +1,6 @@
 ##########################################################################
 #
-#  Copyright (c) 2011, John Haddon. All rights reserved.
-#  Copyright (c) 2011, Image Engine Design Inc. All rights reserved.
+#  Copyright (c) 2026, Cinesite VFX Ltd. All rights reserved.
 #
 #  Redistribution and use in source and binary forms, with or without
 #  modification, are permitted provided that the following conditions are
@@ -35,49 +34,28 @@
 #
 ##########################################################################
 
+import Gaffer
 import GafferUI
+import GafferUITest
 
-from Qt import QtCore
+class MetadataWidgetTest( GafferUITest.TestCase ) :
 
-## PyQt and PySide differ in their bindings of functions using the
-# QVariant type. PySide doesn't expose QVariant and instead uses
-# the standard python types, whereas PyQt binds and uses the QVariant type.
-# This class provides functions to help with writing code which works
-# with either set of bindings.
-class _Variant( object ) :
+	def testOmitDefaultValues( self ) :
 
-	## Returns value converted to a form which can be passed to a function
-	# expecting a QVariant.
-	@staticmethod
-	def toVariant( value ) :
+		node = Gaffer.Node()
+		defaultDescription = Gaffer.Metadata.value( node["user"], "description" )
 
-		# PyQt uses QVariant
-		if hasattr( QtCore, "QVariant" ) :
-			if value is not None :
-				return QtCore.QVariant( value )
-			else :
-				return QtCore.QVariant()
+		widget = GafferUI.MetadataWidget.StringMetadataWidget( "description", node["user"] )
+		self.assertEqual( widget.textWidget().getText(), defaultDescription )
+		self.assertEqual( Gaffer.Metadata.value( node["user"], "description" ), defaultDescription )
+		self.assertIsNone( Gaffer.Metadata.value( node["user"], "description", registrationTypes = Gaffer.Metadata.RegistrationTypes.Instance ) )
 
-		# whereas PySide just uses python values
-		return value
+		widget.textWidget().setText( "A new description" )
+		widget.textWidget().editingFinishedSignal()( widget.textWidget() )
+		self.assertEqual( Gaffer.Metadata.value( node["user"], "description" ), "A new description" )
+		self.assertEqual( Gaffer.Metadata.value( node["user"], "description", registrationTypes = Gaffer.Metadata.RegistrationTypes.Instance ), "A new description" )
 
-	## Converts variant to a standard python object.
-	@staticmethod
-	def fromVariant( variant ) :
-
-		if hasattr( QtCore, "QVariant" ) and isinstance( variant, QtCore.QVariant ) :
-			t = variant.type()
-			if t == QtCore.QVariant.String :
-				return str( variant.toString() )
-			elif t == QtCore.QVariant.Double :
-				return variant.toDouble()[0]
-			elif t == QtCore.QVariant.Int :
-				return variant.toInt()[0]
-			elif t == QtCore.QVariant.Bool :
-				return variant.toBool()
-			elif t == QtCore.QVariant.Invalid :
-				return None
-			else :
-				raise ValueError( "Unsupported QVariant type \"%s\"" % variant.typeName() )
-		else :
-			return variant
+		widget.textWidget().setText( defaultDescription )
+		widget.textWidget().editingFinishedSignal()( widget.textWidget() )
+		self.assertEqual( Gaffer.Metadata.value( node["user"], "description" ), defaultDescription )
+		self.assertIsNone( Gaffer.Metadata.value( node["user"], "description", registrationTypes = Gaffer.Metadata.RegistrationTypes.Instance ) )

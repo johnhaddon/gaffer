@@ -97,6 +97,9 @@ class GAFFER_API RampPlug : public ValuePlug
 		IntPlug *interpolationPlug();
 		const IntPlug *interpolationPlug() const;
 
+		ValuePlug *pointsPlug();
+		const ValuePlug *pointsPlug() const;
+
 		/// Returns the number of point plugs
 		unsigned numPoints() const;
 		/// \undoable

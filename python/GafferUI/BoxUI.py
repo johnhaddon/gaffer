@@ -34,14 +34,17 @@
 #
 ##########################################################################
 
-import os
 import inspect
 import functools
+import pathlib
 
 import IECore
 
 import Gaffer
 import GafferUI
+
+# Metadata
+# ========
 
 Gaffer.Metadata.registerNode(
 
@@ -59,48 +62,71 @@ Gaffer.Metadata.registerNode(
 	node.
 	""",
 
-	"icon", "boxNode.png",
+	"icon", lambda node : "referenceNode.png" if node.isReference() else "boxNode.png",
 
 	"ui:childNodesAreViewable", True,
 	## \todo Deprecate and remove in favour of `ui:childNodesAreViewable`.
 	"graphEditor:childrenViewable", True,
 
+	# Header to display the reference filename.
+	"layout:customWidget:referenceFileName:widgetType", "GafferUI.BoxUI._ReferenceFileNameWidget",
+	"layout:customWidget:referenceFileName:visibilityActivator", lambda node : node.isReference(),
+
 	# Add a + button for creating new plugs in the Settings tab.
 	"layout:customWidget:addButton:widgetType", "GafferUI.PlugCreationWidget",
 	"layout:customWidget:addButton:section", "Settings",
 	"layout:customWidget:addButton:index", -2,
+	"layout:customWidget:addButton:visibilityActivator", lambda node : not node.isReference(),
 
 	# Add + buttons for creating new plugs in the GraphEditor
 	"noduleLayout:customGadget:addButtonTop:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonTop:section", "top",
+	"noduleLayout:customGadget:addButtonTop:visible", lambda node : not node.isReference(),
 	"noduleLayout:customGadget:addButtonBottom:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonBottom:section", "bottom",
+	"noduleLayout:customGadget:addButtonBottom:visible", lambda node : not node.isReference(),
 	"noduleLayout:customGadget:addButtonLeft:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonLeft:section", "left",
+	"noduleLayout:customGadget:addButtonLeft:visible", lambda node : not node.isReference(),
 	"noduleLayout:customGadget:addButtonRight:gadgetType", "GafferUI.BoxUI.PlugAdder",
 	"noduleLayout:customGadget:addButtonRight:section", "right",
+	"noduleLayout:customGadget:addButtonRight:visible", lambda node : not node.isReference(),
 
 	plugs = {
 
 		"*" : {
 
-			"deletable" : True,
-			"renameable" : True,
-
-		},
-
-		"user" : {
-
-			# Disable the + button added by NodeUI, since
-			# we want users to use the button in the Settings
-			# tab instead.
-			"layout:customWidget:addButton:widgetType" : "",
+			"deletable" : lambda plug : not plug.node().isReference(),
+			"renameable" : lambda plug : not plug.node().isReference(),
 
 		},
 
 	}
 
 )
+
+# Some of our metadata registrations use lambdas that depend on
+# `Box.isReference()`. Arrange to emit `Metadata.nodeValueChangedSignal()`
+# for them as necessary.
+
+def __referenceChanged( box ) :
+
+	for metadata in [
+		"icon",
+		"layout:customWidget:referenceFileName:visibilityActivator",
+		"layout:customWidget:addButton:visibilityActivator",
+		"noduleLayout:customGadget:addButtonTop:visible",
+		"noduleLayout:customGadget:addButtonBottom:visible",
+		"noduleLayout:customGadget:addButtonLeft:visible",
+		"noduleLayout:customGadget:addButtonRight:visible",
+	] :
+		Gaffer.Metadata.nodeValueChangedSignal( box )( box, metadata, Gaffer.Metadata.ValueChangedReason.StaticRegistration )
+
+def __instanceCreated( box ) :
+
+	box.referenceChangedSignal().connect( __referenceChanged )
+
+Gaffer.Box.instanceCreatedSignal().connect( __instanceCreated )
 
 ##########################################################################
 # Public functions
@@ -151,8 +177,26 @@ def appendNodeEditorToolMenuDefinitions( nodeEditor, node, menuDefinition ) :
 		}
 	)
 	menuDefinition.append( "/BoxDivider", { "divider" : True } )
-	menuDefinition.append( "/Export Reference...", { "command" : functools.partial( __exportForReferencing, node = node ) } )
-	menuDefinition.append( "/Import Reference...", { "command" : functools.partial( __importReference, node = node ) } )
+	menuDefinition.append(
+		"/Export Reference...",
+		{
+			"command" : functools.partial( __exportReference, node = node ),
+			"active" : not node.isReference(),
+		}
+	)
+	menuDefinition.append( "/Load Reference...", { "command" : functools.partial( __loadReference, node = node ) } )
+	menuDefinition.append(
+		"/Convert To Reference...", {
+			"command" : functools.partial( __convertToReference, node = node ),
+			"active" : not node.isReference(),
+		}
+	)
+	menuDefinition.append(
+		"/Localise", {
+			"command" : functools.partial( __localise, node = node ),
+			"active" : node.isReference(),
+		}
+	)
 
 	if Gaffer.BoxIO.canInsert( node ) :
 		menuDefinition.append( "/UpgradeDivider", { "divider" : True } )
@@ -183,7 +227,7 @@ def __nonDefaultPlugs( box ) :
 
 	return [
 		p for p in Gaffer.Plug.Range( box )
-		if not p.getName().startswith( "__" )
+		if not p.getName().startswith( "__" ) and p.getName() != "user"
 		and __nonDefaultWalk( p )
 	]
 
@@ -214,7 +258,22 @@ def __formatPlugs( box, plugs ) :
 
 	return result
 
-def __exportForReferencing( menu, node ) :
+def _waitForReferenceFileName( node, parentWindow, **dialogueKeywords ) :
+
+	bookmarks = GafferUI.Bookmarks.acquire( node, category="reference" )
+
+	path = Gaffer.FileSystemPath( bookmarks.getDefault( parentWindow ) )
+	path.setFilter( Gaffer.FileSystemPath.createStandardFilter( [ "grf" ] ) )
+
+	dialogue = GafferUI.PathChooserDialogue( path, leaf=True, bookmarks=bookmarks, **dialogueKeywords )
+	path = dialogue.waitForPath( parentWindow = parentWindow )
+
+	if not path :
+		return
+
+	return pathlib.Path( path )
+
+def __exportReference( menu, node ) :
 
 	nonDefaultPlugs = __nonDefaultPlugs( node )
 	if len( nonDefaultPlugs ) :
@@ -239,50 +298,85 @@ def __exportForReferencing( menu, node ) :
 		if not dialogue.waitForConfirmation() :
 			return
 
-	bookmarks = GafferUI.Bookmarks.acquire( node, category="reference" )
-
-	path = Gaffer.FileSystemPath( bookmarks.getDefault( menu ) )
-	path.setFilter( Gaffer.FileSystemPath.createStandardFilter( [ "grf" ] ) )
-
-	dialogue = GafferUI.PathChooserDialogue( path, title="Export reference", confirmLabel="Export", leaf=True, bookmarks=bookmarks )
-	path = dialogue.waitForPath( parentWindow = menu.ancestor( GafferUI.Window ) )
-
+	path = _waitForReferenceFileName( node, menu.ancestor( GafferUI.Window ), title="Export reference", confirmLabel="Export" )
 	if not path :
 		return
 
-	path = str( path )
-	if not path.endswith( ".grf" ) :
-		path += ".grf"
+	if path.suffix != ".grf" :
+		path = path.with_name( f"{path.name}.grf" )
 
 	node.exportForReference( path )
 
-def __importReference( menu, node ) :
+def __loadReference( menu, node ) :
 
-	bookmarks = GafferUI.Bookmarks.acquire( node, category="reference" )
-
-	path = Gaffer.FileSystemPath( bookmarks.getDefault( menu ) )
-	path.setFilter( Gaffer.FileSystemPath.createStandardFilter( [ "grf" ] ) )
-
-	window = menu.ancestor( GafferUI.Window )
-	dialogue = GafferUI.PathChooserDialogue( path, title="Import reference", confirmLabel="Import", leaf=True, valid=True, bookmarks=bookmarks )
-	path = dialogue.waitForPath( parentWindow = window )
-
+	path = _waitForReferenceFileName( node, menu.ancestor( GafferUI.Window ), title="Load reference", confirmLabel="Load", valid=True )
 	if not path :
 		return
 
-	scriptNode = node.ancestor( Gaffer.ScriptNode )
 	with GafferUI.ErrorDialogue.ErrorHandler(
-		title = "Error Importing Reference",
+		title = "Error Loading Reference",
 		closeLabel = "Oy vey",
-		parentWindow = window
+		parentWindow = menu.ancestor( GafferUI.Window )
 	) :
-		with Gaffer.UndoScope( scriptNode ) :
-			scriptNode.executeFile( str( path ), parent = node, continueOnError = True )
+		with Gaffer.UndoScope( node.ancestor( Gaffer.ScriptNode ) ) :
+			node.loadReference( path )
 
 def __upgradeToUseBoxIO( node ) :
 
 	with Gaffer.UndoScope( node.scriptNode() ) :
 		Gaffer.BoxIO.insert( node )
+
+# Custom widget for the filename
+##########################################################################
+
+class _ReferenceFileNameWidget( GafferUI.Widget ) :
+
+	def __init__( self, node, **kw ) :
+
+		row = GafferUI.ListContainer( GafferUI.ListContainer.Orientation.Horizontal, spacing = 4 )
+
+		GafferUI.Widget.__init__( self, row, **kw )
+
+		self.__node = node
+
+		with row :
+
+			label = GafferUI.Label( "File", horizontalAlignment = GafferUI.Label.HorizontalAlignment.Right )
+			label._qtWidget().setFixedWidth( GafferUI.PlugWidget.labelWidth() )
+
+			self.__textWidget = GafferUI.TextWidget( node.referenceFileName().as_posix() if node.referenceFileName() is not None else "", editable = False )
+
+			loadButton = GafferUI.Button( image = "pathChooser.png", hasFrame=False )
+			loadButton.setToolTip( "Load" )
+			loadButton.clickedSignal().connect( Gaffer.WeakMethod( self.__loadClicked ) )
+
+			self.__reloadButton = GafferUI.Button( image = "refresh.png", hasFrame=False )
+			self.__reloadButton.setToolTip( "Reload" )
+			self.__reloadButton.clickedSignal().connect( Gaffer.WeakMethod( self.__reloadClicked ) )
+
+		node.referenceChangedSignal().connect( Gaffer.WeakMethod( self.__referenceChanged ) )
+
+	def __loadClicked( self, button ) :
+
+		filePath = _waitForReferenceFileName( self.__node, parentWindow = self.ancestor( GafferUI.Window ) )
+		if filePath is None :
+			return
+
+		self.__load( filePath )
+
+	def __reloadClicked( self, button ) :
+
+		self.__load( self.__node.referenceFileName() )
+
+	def __referenceChanged( self, node ) :
+
+		self.__textWidget.setText( node.referenceFileName().as_posix() if node.referenceFileName() is not None else "" )
+
+	def __load( self, fileName ) :
+
+		with GafferUI.ErrorDialogue.ErrorHandler( title = "Errors Occurred During Loading", closeLabel = "Oy vey", parentWindow = self.ancestor( GafferUI.Window ) ) :
+			with Gaffer.UndoScope( self.__node.scriptNode() ) :
+				self.__node.loadReference( fileName )
 
 # Shared menu code
 ##########################################################################
@@ -444,7 +538,7 @@ def __graphEditorPlugContextMenu( graphEditor, plug, menuDefinition ) :
 
 	readOnly = Gaffer.MetadataAlgo.readOnly( plug )
 
-	if isinstance( plug.node(), Gaffer.Box ) :
+	if isinstance( plug.node(), Gaffer.Box ) and not plug.node().isReference() :
 
 		menuDefinition.append(
 			"/Rename...",

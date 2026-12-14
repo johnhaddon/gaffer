@@ -244,12 +244,7 @@ IECore::ConstObjectPtr MeshSegments::computeProcessedObject( const ScenePath &pa
 
 	if( connectivityPrimVar == "" )
 	{
-		uniformSegmentsData = new IntVectorData();
-		segmentIndices(
-			verticesPerFace, mesh->vertexIds()->readable(),
-			mesh->variableSize( PrimitiveVariable::Interpolation::Vertex ),
-			uniformSegmentsData->writable()
-		);
+		return inputObject;
 	}
 	else
 	{
@@ -286,7 +281,7 @@ IECore::ConstObjectPtr MeshSegments::computeProcessedObject( const ScenePath &pa
 			uniformSegmentsData = new IntVectorData();
 			segmentIndices(
 				verticesPerFace, it->second.indices->readable(),
-				IECore::size( it->second.data.get() ),
+				IECore::DataAlgo::size( it->second.data.get() ),
 				uniformSegmentsData->writable()
 			);
 		}

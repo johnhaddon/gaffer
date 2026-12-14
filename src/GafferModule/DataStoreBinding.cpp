@@ -52,7 +52,6 @@
 
 #include "fmt/format.h"
 #include "fmt/ranges.h"
-#include "fmt/std.h"
 
 using namespace boost::placeholders;
 using namespace boost::python;
@@ -88,7 +87,7 @@ struct DataStorePostSerialisationSignalHandler
 		// signal.
 		// We don't yet have anything else using the postSerialisation signal, but if there is something
 		// else, it should come after us, so we use a connectFront.
-		GafferBindings::Serialisation::staticPostSerialisationSignal().connectFront( &DataStorePostSerialisationSignalHandler::finishSerialisation );
+		GafferBindings::Serialisation::postSerialisationSignal().connectFront( &DataStorePostSerialisationSignalHandler::finishSerialisation );
 	}
 
 	static void finishSerialisation( const Serialisation *serialisation, bool success )
@@ -183,9 +182,9 @@ class DataStoreSerialiser : public NodeSerialiser
 				throw IECore::Exception( "Cannot copy DataStore that is not part of a ScriptNode" );
 			}
 
+			const std::string fileNameRepr = extract<std::string>( object( scriptNode->fileNamePlug()->getValue() ).attr( "__repr__" )() );
 			mySerial = fmt::format(
-				"{}._loadEntries( {}, {} )\n", identifier, entriesRepr,
-				std::filesystem::path( scriptNode->fileNamePlug()->getValue() )
+				"{}._loadEntries( {}, {} )\n", identifier, entriesRepr, fileNameRepr
 			);
 		}
 

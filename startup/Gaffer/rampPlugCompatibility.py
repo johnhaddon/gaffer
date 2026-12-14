@@ -34,34 +34,52 @@
 #
 ##########################################################################
 
+import types
+
 import Gaffer
 
-# In Gaffer 1.8, points are children of a `points` plug,
-# but in 1.7 they are parented directly to the RampPlug.
-# This proxy lets us load serialisations from 1.8 by emulating
-# access to the `points` plug.
-class __PointsProxy :
+# In Gaffer 1.7, points were stored directly on the RampPlug rather than
+# in a `points` container, and they were serialised with `addChild()` rather
+# than `addPoint()`. We redirect `addChild()` to convert such serialisations
+# to the new form.
+def __addChild( self, child ) :
 
-	def __init__( self, rampPlug ) :
+	# Create a point using the official API. We'll use this instead of `child`.
+	pointPlug = self["points"][self.addPoint()]
 
-		self.__rampPlug = rampPlug
+	# Add metadata to forward the old name to the child of `points`.
+	Gaffer.Metadata.registerValue(
+		self,
+		"compatibility:childAlias:{name}".format( name = child.getName() ),
+		"points.{name}".format( name = pointPlug.getName() ),
+		persistent = False
+	)
 
-	def __getitem__( self, key ) :
+def __pointPlugAddChild( self, child ) :
 
-		# Offset by one because `interpolation` plug is
-		# at index 0.
-		return self.__rampPlug[key+1]
+	# The `x/y` component is being added in an old serialisation.
+	# We don't need the plug because `addPoint()` created it already,
+	# but we do need to transfer over its default value.
+
+	componentPlug = self[child.getName()]
+	componentPlug.setValue( child.defaultValue() )
+	componentPlug.resetDefault()
 
 def __getItemWrapper( originalGetItem ) :
 
 	def getItem( self, key ) :
 
-		if key == "points" :
-			return __PointsProxy( self )
+		item = originalGetItem( self, key )
+		if key not in ( "interpolation", "points" ) :
+			# We're accessing a point from an old serialisation. Inject
+			# an `addChild()` function to handle the calls made to add the
+			# `x` and `y` child plugs.
+			item.addChild = types.MethodType( __pointPlugAddChild, item )
 
-		return originalGetItem( self, key )
+		return item
 
 	return getItem
 
 for plugType in ( Gaffer.RampffPlug, Gaffer.RampfColor3fPlug, Gaffer.RampfColor4fPlug ) :
+	plugType.addChild = __addChild
 	plugType.__getitem__ = __getItemWrapper( plugType.__getitem__ )

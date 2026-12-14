@@ -98,7 +98,7 @@ void filterVectors( CompoundObject *compoundObject, const vector<unsigned char> 
 				value = new BoolVectorData( vector<bool>( d->readable().begin(), d->readable().end() ) );
 			}
 
-			IECore::dispatch(
+			IECore::DataAlgo::dispatch(
 				static_cast<Data *>( value.get() ),
 				[&] ( auto *data ) {
 					using DataType = remove_pointer_t<decltype( data )>;
@@ -487,8 +487,14 @@ void Collect::hash( const ValuePlug *output, const Context *context, IECore::Mur
 				Context::EditableScope scope( threadState );
 				for( int index = range.begin(); index < range.end(); ++index )
 				{
-					scope.set( contextVariable, &contextValues[index] );
-					scope.set( indexContextVariable, &index );
+					if( !contextVariable.string().empty() )
+					{
+						scope.set( contextVariable, &contextValues[index] );
+					}
+					if( !indexContextVariable.string().empty() )
+					{
+						scope.set( indexContextVariable, &index );
+					}
 					hash.append( contextValues[index] );
 					enabledPlug()->hash( hash );
 					for( auto &input : ValuePlug::Range( *inPlug() ) )
@@ -562,8 +568,14 @@ void Collect::compute( ValuePlug *output, const Context *context) const
 				Context::EditableScope scope( threadState );
 				for( int index = range.begin(); index < range.end(); ++index )
 				{
-					scope.set( contextVariable, &contextValues[index] );
-					scope.set( indexContextVariable, &index );
+					if( !contextVariable.string().empty() )
+					{
+						scope.set( contextVariable, &contextValues[index] );
+					}
+					if( !indexContextVariable.string().empty() )
+					{
+						scope.set( indexContextVariable, &index );
+					}
 
 					for( auto [input, object] : toCollect )
 					{

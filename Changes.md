@@ -1,3 +1,150 @@
+1.x.x.x (relative to 1.7.x.x)
+=======
+
+Features
+--------
+
+- PromotePointInstances : Added a new node for promoting point instances to "hero" scene locations. This replaces a similar node previously provided as part of GafferUSD and which is now deprecated.
+- Arnold : Added ArnoldCamera node to make it easier to create non-standard Arnold cameras such as fisheye and spherical cameras.
+
+Improvements
+------------
+
+- USD :
+  - UsdGeomPointInstancers now always render as optimised native PointInstancer objects. The legacy adaptor which rendered them via an Instancer node has been removed, along with the Viewer's "Expand USD Instancers" menu item.
+  - Fixed loading when a primvars:* attribute conflicts with a primitive variable loaded from a schema attribute, for instance `PointBased.points`. The schema attribute now takes precedence and a warning is emitted.
+  - Fixed loading of non-standard component connections in Arnold materials exported from Solaris.
+- Transform : Added an `extraTransform` plug, allowing an expression to specify the transform as an `M44f` rather than separate translate, rotate and scale components.
+- BoolPlug : Added support for connections from array-valued plugs such as StringVectorDataPlug. The BoolPlug's value is true when the input array is non-empty, and false when the input array is empty.
+- PlugAlgo : Added more type coercions to `setValueFromData()`, allowing BoolPlugs and NumericPlugs to be set from StringData.
+- Instancer : Deprecated and removed from the node menu, in preparation for removal in a future release. Use the PointInstancer node instead.
+- Arnold :
+  - Added recognition of Arnold-specific camera parameters prefixed with `ai:`. Currently both prefixed and non-prefixed parameters are supported, but prefixed parameters should be preferred in anticipation of future removal of non-prefixed parameters. If equivalent prefixed and non-prefixed parameter names are present, the prefixed parameter will be used.
+  - CameraQuery :
+    - Added `ai:` prefix to query parameter names created from the menu.
+    - Added redirection of non-existent, non-prefixed queries to their prefixed equivalent. Queries of a non-existent parameter with a prefix will not be redirected to a non-prefixed parameter, even if it is present.
+    - Added `ai:aperture_aspect_ratio` preset menu item.
+  - CameraTweaks :
+    - Added `ai:` prefix to tweaks parameter names created from the menu.
+    - Changed tweak plug names to match the parameter name it tweaks.
+    - Added `ai:aperture_aspect_ratio` preset menu item.
+- Outputs : Default output presets are now registered in the modules for each renderer, making them available outside of the GUI (#6403).
+- SceneEditor : Pop-up editors are no longer provided when a downstream edit would override their action.
+- ImageWriter : Added `iff.dataType` plug.
+- RampPlug :
+  - Points are now stored in a child `points` container, instead of being alongside the `interpolation` plug.
+  - Serialisations use the `addPoint()` API, and reference points by index rather than name.
+- Node, Box, ShaderTweaks, AttributeTweaks, OptionTweaks : Added ramp items to plug creation menus.
+- SceneAlgo : Improved `history()` performance and reduced memory usage by sharing identical contexts between `History` objects.
+- MetadataWidget : Prevented creation of redundant metadata with the same value as a previously registered fallback.
+- ReverseWinding : The first vertex for each face now remains unchanged, better matching other DCCs.
+- SceneReader, SceneWriter : When reversing the winding on meshes, the first vertex for each face now remains unchanged, better matching other DCCs.
+
+Fixes
+-----
+
+- Collect : Fixed creation of context variables with no name, if either `contextVariable` or `indexContextVariable` were empty.
+- Viewer : Fixed crashes on macOS when using Arnold, Cycles or 3Delight as the viewport renderer.
+- Enums : Fixed conversion of `QtCore.Qt.AlignmentFlag.AlignJustify`.
+- Arnold, Cycles, 3Delight : Fixed fallback value for USD DistantLight intensity.
+- MetadataAlgo : Fixed crash calling `firstViewableNode()` on a plug without a node.
+- SceneEditors :
+  - Fixed refusal to show pop-up editors for plugs which had been ganged, animated or locked.
+  - Fixed refusal to edit optional parameters on lights, such as the renderer-specific parameters on USD lights.
+  - Fixed bug that misattributed shader parameter edits to ShaderTweaks nodes when the `shader` plug didn't match the inspected attribute.
+- LightTool : Fixed messaging for parameters which were not editable, for example because they originated in a SceneReader.
+- PlugLayout : Fixed failure to update custom widgets when `activator` or `visibilityActivator` metadata registrations changed.
+- Serialisation : Fixed `modulePath()` results when passing a type rather than an instance.
+
+API
+---
+
+- SceneAlgo : Functions for parallel scene traversal no longer require functors to be l-values, allowing lambdas to be passed inline.
+- GafferUI : Qt is now accessed directly via PySide6 rather than via Qt.py. Qt.py is still provided, but will be removed in a future release.
+- GraphComponent : Improved exception message when `removeChild()` is called with a GraphComponent that is not a child.
+- Metadata : `compatibility:childAlias` metadata can now refer to descendants, to account for children moving to a container within the original parent.
+- Widget : Deprecated `_postConstructor()` method - override `_constructionFinished()` instead.
+- Box : Added `instanceCreatedSignal()`, emitted every time a Box is created.
+
+Breaking Changes
+----------------
+
+- OpenColorIOConfigPlugUI : Removed deprecated `connect()` method. Use `connectToApplication()` instead.
+- PlugValueWidget :
+  - Removed deprecated `_plugConnections()` method. Use `_blockedUpdateFromValues()` instead.
+  - Removed support for calling deprecated `_updateFromPlug()` and `_updateFromPlugs()` methods. Implement
+    `_updateFromValues()`, `_updateFromMetadata()` and `_updateFromEditable()` instead.
+- Dispatcher :
+  - Removed deprecated support for additional `nodes` argument in slots connected to PreDispatchSignal,
+    DispatchSignal and PostDispatchSignal.
+  - Removed deprecated support for passing `script` and `context` arguments to `frameRange()` method.
+    Use `with script.context()` instead.
+- TractorDispatcher : Removed deprecated support for `preSpoolSignal` slots without `taskData` arguments.
+- ImageAlgo : Removed `image()` method.
+- ImageGadget, Image : Removed constructors taking an `IECoreImage::ImagePrimitive`.
+- USD :
+  - UsdGeomPointInstancers now always render as native PointInstancer objects, rather than via a legacy adaptor.
+  - The `gafferUSD:pointInstancerAdaptor:attributes` and `gafferUSD:pointInstancerAdaptor:enabled` options have been removed.
+  - Instance attributes no longer have a `user:` prefix when rendered in Arnold and 3Delight.
+- Serialisation :
+  - Removed deprecated `postSerialisationSignal()`.
+  - Renamed `staticPostSerialisationSignal()` to `postSerialisationSignal()`.
+- PySide : Removed `PYSIDE63_OPTION_PYTHON_ENUM=0x08` override at startup.
+- RenderMan : Removed support for RenderMan 26.3 and 26.4.
+- Merge : Renamed `Mode` to `InputMode`.
+- GafferUI :
+  - Removed legacy compatibility code for PySide2 and PyQt.
+  - Removed `_Variant` class.
+- MeshSegments : Changed behaviour when setting `connectivity` to "". Previously, this used vertex topology, now it passes through the input unchanged. This aligns better with other geometry processing nodes.
+- EditScopeAlgo : Removed `acquireSetEdits()` function.
+- RampPlug : Moved point plugs to a `points` child container. Old `.gfr` files are converted automatically on load.
+- SceneAlgo : Made `context` member of `History` objects const. The Python binding of the `context` property now returns a copy. Use `getContext( _copy = False )` if you need access to the stored context and are confident you're not modifying anything.
+- Box :
+  - Boxes can now optionally load references. To check for reference nodes use `isinstance( node, Box ) and node.isReference()` instead of `isinstance( node, Reference )`.
+  - Deprecated `exportForReference()`. Use `exportReference()` instead.
+- Reference :
+  - Rederived from Box, and deprecated. Use Box instead.
+  - Removed support for loading `.grf` files from versions prior to 0.18.0.0.
+
+Build
+-----
+
+- C++ : Updated to C++20.
+- GCC : Updated to 14.2.1 for Linux builds.
+- Boost : Updated to version 1.88.0.
+- Cortex : Updated to version 10.8.0.0a2.
+- Expat : Updated to version 2.10.0.
+- Fmt : Updated to version 12.1.0.
+- FreeType : Updated to version 2.14.3.
+- Imath : Updated to version 3.2.3.
+- LibFFI : Updated to version 3.8.0.
+- LibJPEG-Turbo : Updated to version 3.2.1.
+- LibPNG : Updated to version 1.6.59.
+- LibRaw : Updated to version 0.22.3.
+- LibTIFF : Updated to version 4.7.2.
+- LLVM : Updated to version 20.1.8.
+- MarkupSafe : Updated to version 3.0.4.
+- MaterialX : Updated to version 1.39.5.
+- Minizip : Updated to version 4.2.2.
+- OpenColorIO : Updated to version 2.5.2.
+- OpenEXR : Updated to version 3.4.16.
+- OpenImageIO : Updated to version 3.2.2.0.
+- OpenJPEG : Updated to version 2.5.4.
+- OpenShadingLanguage : Updated to version 1.14.11.0.
+- OpenSubdiv : Updated to version 3.7.0.
+- OpenVDB : Updated to version 13.1.0.
+- PySide : Updated to version 6.8.5.
+- PyString : Updated to version 1.2.0.
+- Python : Updated to version 3.13.16.
+- Qt :
+  - Updated to version 6.8.5.
+  - Raised minimum required version to Qt 6.
+- TBB : Updated to version 2022.3.0.
+- USD : Updated to version 26.11.1.
+- YAML-CPP : Updated to version 0.9.0.
+- ZLib : Updated to version 1.3.1.
+- Windows : Updated Windows SDK to version 10.0.22621.0.
+
 1.7.x.x (relative to 1.7.8.1)
 =======
 

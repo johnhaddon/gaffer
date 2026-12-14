@@ -76,6 +76,32 @@ using namespace boost::python;
 namespace
 {
 
+const InternedString g_points( "points" );
+
+bool isRampPointsPlug( const GraphComponent *parent )
+{
+	if( parent->getName() != g_points )
+	{
+		return false;
+	}
+
+	const GraphComponent *potentialRampPlug = parent->parent();
+	if( !potentialRampPlug )
+	{
+		return false;
+	}
+
+	switch( (Gaffer::TypeId)potentialRampPlug->typeId() )
+	{
+		case RampffPlugTypeId :
+		case RampfColor3fPlugTypeId :
+		case RampfColor4fPlugTypeId :
+			return true;
+		default :
+			return false;
+	}
+}
+
 // Where a parent has dynamically changing numbers of children,
 // and no meaning is attached to their names, we want to
 // access the children by index rather than name. This is faster
@@ -87,26 +113,26 @@ bool keyedByIndex( const GraphComponent *parent )
 {
 	return
 		runTimeCast<const Spreadsheet::RowsPlug>( parent ) ||
-		runTimeCast<const ArrayPlug>( parent )
+		runTimeCast<const ArrayPlug>( parent ) ||
+		isRampPointsPlug( parent )
 	;
 }
 
-std::string modulePathInternal( const boost::python::object &o )
+std::string modulePathInternal( const boost::python::object &typeObject )
 {
-	if( !PyObject_HasAttrString( o.ptr(), "__module__" ) )
+	if( !PyObject_HasAttrString( typeObject.ptr(), "__module__" ) )
 	{
 		return "";
 	}
-	std::string modulePath = extract<std::string>( o.attr( "__module__" ) );
-	std::string objectName;
-	if( PyType_Check( o.ptr() ) )
+	std::string modulePath = extract<std::string>( typeObject.attr( "__module__" ) );
+	if( modulePath == "builtins" )
 	{
-		objectName = extract<std::string>( o.attr( "__name__" ) );
+		// We don't bother returning "builtins", because most uses of `modulePath()`
+		// are to determine what imports are required.
+		return "";
 	}
-	else
-	{
-		objectName = extract<std::string>( o.attr( "__class__" ).attr( "__name__" ) );
-	}
+
+	std::string typeName = extract<std::string>( typeObject.attr( "__name__" ) );
 
 	using Tokenizer = boost::tokenizer<boost::char_separator<char> >;
 	std::string sanitisedModulePath;
@@ -121,7 +147,7 @@ std::string modulePathInternal( const boost::python::object &o )
 			continue;
 		}
 		Tokenizer::iterator next = tIt; next++;
-		if( next==tokens.end() && *tIt == objectName )
+		if( next==tokens.end() && *tIt == typeName )
 		{
 			// if the last module name is the same as the class name then assume this is just the file the
 			// class has been implemented in.
@@ -169,13 +195,11 @@ Serialisation::Serialisation( const Gaffer::GraphComponent *parent, const std::s
 	catch( ... )
 	{
 		// Signal that serialisation failed
-		m_postSerialisationSignal( this, false );
 		g_postSerialisationSignal( this, false );
 		throw;
 	}
 
 	// Signal that serialisation succeeded
-	m_postSerialisationSignal( this, true );
 	g_postSerialisationSignal( this, true );
 }
 
@@ -197,7 +221,7 @@ std::string Serialisation::result() const
 		Context::current()->get<bool>( "serialiser:includeVersionMetadata", true )
 	)
 	{
-		const std::string formatString( "Gaffer.Metadata.registerValue( {}, \"{}\", {}, persistent=False )\n" );
+		constexpr std::string_view formatString( "Gaffer.Metadata.registerValue( {}, \"{}\", {}, persistent=False )\n" );
 
 		result += "\n";
 		result += fmt::format( formatString, m_parentName, "serialiser:milestoneVersion", GAFFER_MILESTONE_VERSION );
@@ -238,11 +262,12 @@ std::string Serialisation::modulePath( const boost::python::object &o )
 	// python objects, we know this thread must have the GIL, and therefore no
 	// other thread can access the cache concurrently.
 	static std::unordered_map<PyTypeObject *, std::string> g_cache;
-	auto inserted = g_cache.insert( { o.ptr()->ob_type, std::string() } );
+	PyTypeObject *type = PyType_Check( o.ptr() ) ? reinterpret_cast<PyTypeObject *>( o.ptr() ) : Py_TYPE( o.ptr() );
+	auto inserted = g_cache.insert( { type, std::string() } );
 	if( inserted.second )
 	{
-		Py_INCREF( o.ptr()->ob_type );
-		inserted.first->second = modulePathInternal( o );
+		Py_INCREF( type );
+		inserted.first->second = modulePathInternal( boost::python::object( boost::python::handle<>( boost::python::borrowed( type ) ) ) );
 	}
 	return inserted.first->second;
 }
@@ -527,16 +552,10 @@ IECore::ObjectPtr Serialisation::objectFromBase64( const std::string &base64 )
 	return Object::load( io, "o" );
 }
 
-Serialisation::PostSerialisationSignal &Serialisation::staticPostSerialisationSignal()
+Serialisation::PostSerialisationSignal &Serialisation::postSerialisationSignal()
 {
 	return g_postSerialisationSignal;
 }
-
-Serialisation::PostSerialisationSignal &Serialisation::postSerialisationSignal()
-{
-	return m_postSerialisationSignal;
-}
-
 
 //////////////////////////////////////////////////////////////////////////
 // Serialisation::Serialiser

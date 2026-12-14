@@ -126,21 +126,20 @@ GAFFERSCENE_API IECore::MurmurHash matchingPathsHash( const IECore::PathMatcher 
 /// };
 /// ```
 template <class ThreadableFunctor>
-void parallelProcessLocations( const GafferScene::ScenePlug *scene, ThreadableFunctor &f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
+void parallelProcessLocations( const GafferScene::ScenePlug *scene, ThreadableFunctor &&f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
 
 /// Calls a functor on all locations in the scene. This differs from `parallelProcessLocations()` in that a single instance
 /// of the functor is used for all locations.
 /// The functor must take `( const ScenePlug *, const ScenePlug::ScenePath & )`, and can return false to prune traversal.
-/// \todo Pass `ThreadableFunctor &&`, so callers aren't forced to pass an l-value.
 template <class ThreadableFunctor>
-void parallelTraverse( const ScenePlug *scene, ThreadableFunctor &f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
+void parallelTraverse( const ScenePlug *scene, ThreadableFunctor &&f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
 
 /// As for `parallelTraverse()`, but only calling the functor for locations matched by the filter.
 template <class ThreadableFunctor>
-void filteredParallelTraverse( const ScenePlug *scene, const FilterPlug *filterPlug, ThreadableFunctor &f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
+void filteredParallelTraverse( const ScenePlug *scene, const FilterPlug *filterPlug, ThreadableFunctor &&f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
 /// As above, but using a PathMatcher as a filter.
 template <class ThreadableFunctor>
-void filteredParallelTraverse( const ScenePlug *scene, const IECore::PathMatcher &filter, ThreadableFunctor &f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
+void filteredParallelTraverse( const ScenePlug *scene, const IECore::PathMatcher &filter, ThreadableFunctor &&f, const ScenePlug::ScenePath &root = ScenePlug::ScenePath() );
 
 /// As `parallelTraverse()`, but visits only locations which are visible, according to the same logic used
 /// by RenderController.
@@ -245,10 +244,10 @@ struct History : public IECore::RefCounted
 	using Predecessors = std::vector<Ptr>;
 
 	History() = default;
-	History( const ScenePlugPtr &scene, const Gaffer::ContextPtr &context ) : scene( scene ), context( context ) {}
+	History( const ScenePlugPtr &scene, const Gaffer::ConstContextPtr &context ) : scene( scene ), context( context ) {}
 
 	ScenePlugPtr scene;
-	Gaffer::ContextPtr context;
+	Gaffer::ConstContextPtr context;
 	Predecessors predecessors;
 };
 
@@ -262,7 +261,7 @@ struct AttributeHistory : public History
 {
 	IE_CORE_DECLAREMEMBERPTR( AttributeHistory )
 	AttributeHistory(
-		const ScenePlugPtr &scene, const Gaffer::ContextPtr &context,
+		const ScenePlugPtr &scene, const Gaffer::ConstContextPtr &context,
 		const IECore::InternedString &attributeName, const IECore::ConstObjectPtr &attributeValue
 	) :	History( scene, context ), attributeName( attributeName ), attributeValue( attributeValue ) {}
 	IECore::InternedString attributeName;
@@ -285,7 +284,7 @@ struct OptionHistory : public History
 {
 	IE_CORE_DECLAREMEMBERPTR( OptionHistory )
 	OptionHistory(
-		const ScenePlugPtr &scene, const Gaffer::ContextPtr &context,
+		const ScenePlugPtr &scene, const Gaffer::ConstContextPtr &context,
 		const IECore::InternedString &optionName, const IECore::ConstObjectPtr &optionValue
 	) :	History( scene, context ), optionName( optionName ), optionValue( optionValue ) {}
 	IECore::InternedString optionName;
@@ -304,7 +303,7 @@ struct PrimitiveVariableHistory : public History
 {
 	IE_CORE_DECLAREMEMBERPTR( PrimitiveVariableHistory )
 	PrimitiveVariableHistory(
-		const ScenePlugPtr &scene, const Gaffer::ContextPtr &context,
+		const ScenePlugPtr &scene, const Gaffer::ConstContextPtr &context,
 		const IECore::InternedString &primitiveVariableName, const IECoreScene::PrimitiveVariable &primitiveVariableValue
 	) :	History( scene, context ), primitiveVariableName( primitiveVariableName ), primitiveVariableValue( primitiveVariableValue ) {}
 	IECore::InternedString primitiveVariableName;
