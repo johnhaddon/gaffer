@@ -91,7 +91,7 @@ class ShaderViewTest( GafferUITest.TestCase ) :
 		s["b"]["assignment"]["shader"].setInput( s["b"]["shader"] )
 		s["b"]["out"].setInput( s["b"]["assignment"]["out"] )
 
-		s["b"].exportForReference( self.temporaryDirectory() / "test.grf" )
+		s["b"].exportReference( self.temporaryDirectory() / "test.grf" )
 
 		GafferSceneUI.ShaderView.registerScene( "test", "Default", self.temporaryDirectory() / "test.grf" )
 

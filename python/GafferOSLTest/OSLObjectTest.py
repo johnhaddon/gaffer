@@ -228,10 +228,10 @@ class OSLObjectTest( GafferOSLTest.OSLTestCase ) :
 		p = Gaffer.PlugAlgo.promote( s["b"]["o"]["primitiveVariables"]["testClosure"]["value"] )
 		p.setName( "p" )
 
-		s["b"].exportForReference( self.temporaryDirectory() / "test.grf" )
+		s["b"].exportReference( self.temporaryDirectory() / "test.grf" )
 
-		s["r"] = Gaffer.Reference()
-		s["r"].load( self.temporaryDirectory() / "test.grf" )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( self.temporaryDirectory() / "test.grf" )
 
 		s["s"] = GafferOSL.OSLShader()
 		s["s"].loadShader( "ObjectProcessing/OutObject" )

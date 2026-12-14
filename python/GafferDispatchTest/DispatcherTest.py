@@ -769,9 +769,9 @@ class DispatcherTest( GafferTest.TestCase ) :
 		promotedTaskPlug = Gaffer.PlugAlgo.promote( s["b"]["n3"]["task"] )
 		s["n4"]["preTasks"][0].setInput( promotedTaskPlug )
 		# export a reference too
-		s["b"].exportForReference( self.temporaryDirectory() / "test.grf" )
-		s["r"] = Gaffer.Reference()
-		s["r"].load( self.temporaryDirectory() / "test.grf" )
+		s["b"].exportReference( self.temporaryDirectory() / "test.grf" )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( self.temporaryDirectory() / "test.grf" )
 		s["r"][promotedPreTaskPlug.getName()].setInput( s["n1"]["task"] )
 
 		s["dispatcher"] = GafferDispatch.Dispatcher.create( "testDispatcher" )

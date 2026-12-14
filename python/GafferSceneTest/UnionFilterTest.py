@@ -198,10 +198,10 @@ class UnionFilterTest( GafferSceneTest.SceneTestCase ) :
 		p = Gaffer.PlugAlgo.promote( s["b"]["f"]["in"][0] )
 		p.setName( "p" )
 
-		s["b"].exportForReference( self.temporaryDirectory() / "test.grf" )
+		s["b"].exportReference( self.temporaryDirectory() / "test.grf" )
 
-		s["r"] = Gaffer.Reference()
-		s["r"].load( self.temporaryDirectory() / "test.grf" )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( self.temporaryDirectory() / "test.grf" )
 
 		s["f"] = GafferScene.PathFilter()
 

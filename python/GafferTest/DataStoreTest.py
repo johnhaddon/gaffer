@@ -639,14 +639,14 @@ class DataStoreTest( GafferTest.TestCase ) :
 		orig["b"]["dataStore"].setEntry( "b", IECore.StringData( "bb" ) )
 		orig["b"]["dataStore"].setEntry( "c", IECore.StringData( "cc" ) )
 
-		orig["b"].exportForReference( self.temporaryDirectory() / "ref.grf" )
+		orig["b"].exportReference( self.temporaryDirectory() / "ref.grf" )
 
 		# Data is stored with reference
 		self.assertEqual( len( os.listdir( self.temporaryDirectory() / "ref.grf.dataStore" ) ), 3 )
 
 		s = Gaffer.ScriptNode()
-		s["r"] = Gaffer.Reference()
-		s["r"].load( self.temporaryDirectory() / "ref.grf" )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( self.temporaryDirectory() / "ref.grf" )
 
 		self.assertEqual( s["r"]["dataStore"].getEntry( "a" ), IECore.StringData( "aa" ) )
 		self.assertEqual( s["r"]["dataStore"].getEntry( "b" ), IECore.StringData( "bb" ) )

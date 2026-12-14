@@ -1349,10 +1349,10 @@ class ScriptNodeTest( GafferTest.TestCase ) :
 		b = Gaffer.Box.create( s, Gaffer.StandardSet( [ s["n1"] ] ) )
 		Gaffer.PlugAlgo.promote( b["n1"]["op1"] )
 
-		b.exportForReference( self.temporaryDirectory() / "test.grf" )
+		b.exportReference( self.temporaryDirectory() / "test.grf" )
 
-		s["r"] = Gaffer.Reference()
-		s["r"].load( self.temporaryDirectory() / "test.grf" )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( self.temporaryDirectory() / "test.grf" )
 
 		s["r"]["op1"].setInput( s["n"]["sum"] )
 

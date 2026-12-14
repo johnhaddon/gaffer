@@ -73,10 +73,10 @@ class TransformToolTest( GafferUITest.TestCase ) :
 		# fields should throw.
 
 		referenceFilePath = self.temporaryDirectory() / "test.grf"
-		script["box"].exportForReference( referenceFilePath )
+		script["box"].exportReference( referenceFilePath )
 
-		script["reference"] = Gaffer.Reference()
-		script["reference"].load( referenceFilePath )
+		script["reference"] = Gaffer.Box()
+		script["reference"].loadReference( referenceFilePath )
 
 		selection = GafferSceneUI.TransformTool.Selection( script["reference"]["out"], "/plane", script.context(), None )
 
@@ -319,10 +319,10 @@ class TransformToolTest( GafferUITest.TestCase ) :
 		# the Plane directly.
 
 		referenceFilePath = self.temporaryDirectory() / "test.grf"
-		script["box"].exportForReference( referenceFilePath )
+		script["box"].exportReference( referenceFilePath )
 
-		script["reference"] = Gaffer.Reference()
-		script["reference"].load( referenceFilePath )
+		script["reference"] = Gaffer.Box()
+		script["reference"].loadReference( referenceFilePath )
 		script["reference"]["in"].setInput( script["plane"]["out"] )
 
 		selection = GafferSceneUI.TransformTool.Selection( script["reference"]["out"], "/plane", script.context(), None )

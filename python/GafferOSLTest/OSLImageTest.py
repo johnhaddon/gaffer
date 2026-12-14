@@ -323,10 +323,10 @@ class OSLImageTest( GafferImageTest.ImageTestCase ) :
 		p = Gaffer.PlugAlgo.promote( s["b"]["i"]["channels"]["testClosure"]["value"] )
 		p.setName( "p" )
 
-		s["b"].exportForReference( self.temporaryDirectory() / "test.grf" )
+		s["b"].exportReference( self.temporaryDirectory() / "test.grf" )
 
-		s["r"] = Gaffer.Reference()
-		s["r"].load( self.temporaryDirectory() / "test.grf" )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( self.temporaryDirectory() / "test.grf" )
 
 		s["s"] = GafferOSL.OSLShader()
 		s["s"].loadShader( "ImageProcessing/OutImage" )

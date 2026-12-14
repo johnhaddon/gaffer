@@ -294,7 +294,7 @@ def __exportReference( menu, node ) :
 	if path.suffix != ".grf" :
 		path = path.with_name( f"{path.name}.grf" )
 
-	node.exportForReference( path )
+	node.exportReference( path )
 
 def __loadReference( menu, node ) :
 

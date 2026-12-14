@@ -2978,10 +2978,10 @@ class AnimationTest( GafferTest.TestCase ) :
 			self.assertEqual( s["b"]["sum"].getValue(), 1 )
 
 		fileName = self.temporaryDirectory() / "reference.grf"
-		s["b"].exportForReference( fileName )
+		s["b"].exportReference( fileName )
 
-		s["r"] = Gaffer.Reference()
-		s["r"].load( fileName )
+		s["r"] = Gaffer.Box()
+		s["r"].loadReference( fileName )
 
 		with Gaffer.Context() as c :
 			self.assertEqual( s["r"]["sum"].getValue(), 0 )

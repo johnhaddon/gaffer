@@ -679,7 +679,7 @@ class MetadataAlgoTest( GafferTest.TestCase ) :
 				Gaffer.MetadataAlgo.setNumericBookmark( s, 1, s["box"]["n"] )
 				self.assertEqual( Gaffer.MetadataAlgo.numericBookmark( s["box"]["n"] ), 1 )
 
-				s["box"].exportForReference( self.temporaryDirectory() / "bookmarked.grf" )
+				s["box"].exportReference( self.temporaryDirectory() / "bookmarked.grf" )
 
 				# Bring reference back in
 				s["r"] = nodeType()
@@ -694,8 +694,8 @@ class MetadataAlgoTest( GafferTest.TestCase ) :
 
 				Gaffer.MetadataAlgo.setNumericBookmark( s, 1, None )
 
-				s["r2"] = Gaffer.Reference()
-				s["r2"].load( self.temporaryDirectory() / "bookmarked.grf" )
+				s["r2"] = Gaffer.Box()
+				s["r2"].loadReference( self.temporaryDirectory() / "bookmarked.grf" )
 
 				self.assertEqual( Gaffer.Metadata.value( s["r2"]["n"], "numericBookmark1" ), None )
 				self.assertEqual( Gaffer.MetadataAlgo.numericBookmark( s["r2"]["n"] ), 0 )
@@ -711,7 +711,7 @@ class MetadataAlgoTest( GafferTest.TestCase ) :
 
 		Gaffer.MetadataAlgo.setNumericBookmark( s, 1, s["box"]["n"] )
 
-		s["box"].exportForReference( self.temporaryDirectory() / "bookmarked.grf" )
+		s["box"].exportReference( self.temporaryDirectory() / "bookmarked.grf" )
 
 		# Bring the box back in, not as a Reference, but as read-only Box
 		s["b1"] = Gaffer.Box()
