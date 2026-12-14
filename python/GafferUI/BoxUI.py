@@ -186,6 +186,18 @@ def appendNodeEditorToolMenuDefinitions( nodeEditor, node, menuDefinition ) :
 		}
 	)
 	menuDefinition.append( "/Load Reference...", { "command" : functools.partial( __loadReference, node = node ) } )
+	menuDefinition.append(
+		"/Convert To Reference...", {
+			"command" : functools.partial( __convertToReference, node = node ),
+			"active" : not node.isReference(),
+		}
+	)
+	menuDefinition.append(
+		"/Localise", {
+			"command" : functools.partial( __localise, node = node ),
+			"active" : node.isReference(),
+		}
+	)
 
 	if Gaffer.BoxIO.canInsert( node ) :
 		menuDefinition.append( "/UpgradeDivider", { "divider" : True } )
